@@ -57,12 +57,15 @@ class QontoApiClient
 	}
 
 	/**
-	 * @param  string $id Organization id ('company_id' returns the organization of the credentials)
-	 * @return stdClass   Organization with slug and bank_accounts[]
+	 * Organization of the credentials, with its Qonto bank accounts (external accounts excluded)
+	 *
+	 * GET /v2/organizations/{slug} is retired on 2027-02-01 (410 Gone): GET /v2/organization replaces it.
+	 *
+	 * @return stdClass Organization with slug and bank_accounts[]
 	 */
-	public function getOrganization($id)
+	public function getOrganization()
 	{
-		$response = $this->get('/organizations/'.rawurlencode($id));
+		$response = $this->get('/organization');
 		if (!isset($response->organization)) {
 			throw new QontoApiException('Unexpected Qonto API response: no organization');
 		}

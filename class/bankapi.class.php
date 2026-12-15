@@ -174,7 +174,7 @@ class bankApi extends CommonObject
 		
 
 		try {
-			$organization = $qonto->getOrganization('company_id');
+			$organization = $qonto->getOrganization();
 
 			
 
