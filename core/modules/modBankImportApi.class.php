@@ -52,7 +52,7 @@ class modBankImportApi extends DolibarrModules
         $this->descriptionlong = "dolimportDescLong";
         $this->editor_name = 'Florian DUFOURG';
         $this->editor_url = 'https://simple-soft.eu';
-        $this->version = '3.4.17';
+        $this->version = '3.4.19';
         $this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
         $this->picto = 'generic';
         $this->module_parts = array(
@@ -90,6 +90,8 @@ class modBankImportApi extends DolibarrModules
         $this->const = array(
             // On by default; not deleted on deactivation so a user's choice survives re-activation
             1 => array('BANKIMPORTAPI_ALLOW_CREATE', 'chaine', '1', 'Allow "create and pay" actions', 0, 'current', 0),
+            // Kept on deactivation, for all entities: without it, each activation would give 'write' back to the users who only have 'read'
+            2 => array('BANKIMPORTAPI_WRITE_GRANTED', 'chaine', '1', 'Create/pay permission already granted to the users who had Read', 0, 'allentities', 0),
         );
 		
         // Array to add new pages in new tabs
@@ -154,11 +156,7 @@ class modBankImportApi extends DolibarrModules
 		dol_include_once('/core/class/extrafields.class.php');
 		
         $extrafields = new ExtraFields($this->db);
-		// Security: id_api = Qonto login (semi-sensitive) -> list=3 (shown on the account card, never in lists)
-		$result1=$extrafields->addExtraField('id_api', "ID API", 'varchar', 1, 100, 'bank_account', 0, 0, '', '', 1, '', 3, 0, '', '', 'bankimportapi@bankimportapi', '$conf->bankimportapi->enabled');
-		// Security: key_api = Qonto SECRET key -> type 'password' (masked display) + list=3 (never in lists)
-		$result2=$extrafields->addExtraField('key_api', "KEY API", 'password', 2, 100, 'bank_account', 0, 0, '', '', 1, '', 3, 0, '', '', 'bankimportapi@bankimportapi', '$conf->bankimportapi->enabled');
-
+		// The API login and secret key must never be extrafields (see BankApiCredentials)
 		$result3=$extrafields->addExtraField(
 			'bank_name_api',	//$attrname
 			"BANK API",	//$label
@@ -206,7 +204,16 @@ class modBankImportApi extends DolibarrModules
         */
 
 
-		$this->fixKeyApiStorage();
+		dol_include_once('/bankimportapi/class/bankcredentials.class.php');
+		$credentials = new BankApiCredentials($this->db);
+		if ($credentials->migrateExtrafields() < 0) {
+			$this->error = $credentials->error;
+			return -1;
+		}
+
+        // Before _init(), which adds the constants read here
+        $writeGranted = $this->isWriteAlreadyGranted();
+        if ($writeGranted < 0) return -1;
 
         // Permissions
         $this->remove($options);
@@ -215,16 +222,7 @@ class modBankImportApi extends DolibarrModules
 		
 		if (empty($resultMenu)) return -1;
 
-        // Security: also fixes already-existing installations. addExtraField() does NOT alter
-        // an already-created field, so we force the visibility (list=3) and mask the secret
-        // key (type=password) directly in DB. Idempotent.
         $sql = array(
-            "UPDATE ".MAIN_DB_PREFIX."extrafields SET list = '3' WHERE elementtype = 'bank_account' AND name IN ('id_api', 'key_api')",
-            "UPDATE ".MAIN_DB_PREFIX."extrafields SET type = 'password' WHERE elementtype = 'bank_account' AND name = 'key_api'",
-            // Grant the new 'write' permission to every user/group that already holds 'read',
-            // so existing installs keep working right after the upgrade (no manual re-grant needed).
-            "INSERT INTO ".MAIN_DB_PREFIX."user_rights (entity, fk_user, fk_id) SELECT DISTINCT ur.entity, ur.fk_user, ".((int) $this->numero + 1)." FROM ".MAIN_DB_PREFIX."user_rights ur WHERE ur.fk_id = ".((int) $this->numero)." AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."user_rights e WHERE e.fk_user = ur.fk_user AND e.entity = ur.entity AND e.fk_id = ".((int) $this->numero + 1).")",
-            "INSERT INTO ".MAIN_DB_PREFIX."usergroup_rights (entity, fk_usergroup, fk_id) SELECT DISTINCT gr.entity, gr.fk_usergroup, ".((int) $this->numero + 1)." FROM ".MAIN_DB_PREFIX."usergroup_rights gr WHERE gr.fk_id = ".((int) $this->numero)." AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."usergroup_rights e WHERE e.fk_usergroup = gr.fk_usergroup AND e.entity = gr.entity AND e.fk_id = ".((int) $this->numero + 1).")",
             // CSV import was removed in 3.0: drop its table and the constants it used on existing installs.
             "DROP TABLE IF EXISTS ".MAIN_DB_PREFIX."bankimportapi_csvlines",
             "DELETE FROM ".MAIN_DB_PREFIX."const WHERE name IN ('BANKIMPORTAPI_DATE_FORMAT', 'BANKIMPORTAPI_AMOUNT_FORMAT', 'BANKIMPORTAPI_PAYMENTMODE_FORMAT', 'BANKIMPORTAPI_PAYMENT_MODE_TRANSLATION_TAB')",
@@ -232,36 +230,41 @@ class modBankImportApi extends DolibarrModules
             "DELETE FROM ".MAIN_DB_PREFIX."const WHERE name IN ('BANKIMPORTAPI_ONLY_OPENED_PROJECTS', 'BANKIMPORTAPI_LIST_PREFIXES')",
         );
 
+        if (!$writeGranted) {
+            // Upgrade from a version without the 'write' permission: grant it to every user/group that already holds 'read',
+            // so existing installs keep working right after the upgrade (no manual re-grant needed).
+            $sql[] = "INSERT INTO ".MAIN_DB_PREFIX."user_rights (entity, fk_user, fk_id) SELECT DISTINCT ur.entity, ur.fk_user, ".((int) $this->numero + 1)." FROM ".MAIN_DB_PREFIX."user_rights ur WHERE ur.fk_id = ".((int) $this->numero)." AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."user_rights e WHERE e.fk_user = ur.fk_user AND e.entity = ur.entity AND e.fk_id = ".((int) $this->numero + 1).")";
+            $sql[] = "INSERT INTO ".MAIN_DB_PREFIX."usergroup_rights (entity, fk_usergroup, fk_id) SELECT DISTINCT gr.entity, gr.fk_usergroup, ".((int) $this->numero + 1)." FROM ".MAIN_DB_PREFIX."usergroup_rights gr WHERE gr.fk_id = ".((int) $this->numero)." AND NOT EXISTS (SELECT 1 FROM ".MAIN_DB_PREFIX."usergroup_rights e WHERE e.fk_usergroup = gr.fk_usergroup AND e.entity = gr.entity AND e.fk_id = ".((int) $this->numero + 1).")";
+        }
+
         return $this->_init($sql, $options);
     }
 
     /**
-     *  key_api is a 'password' extrafield. When a new value is saved, core reads its
-     *  param['options'] to pick an encryption: the empty param created by older versions of
-     *  this module made PHP 8 crash with a TypeError when updating the key on the bank account.
-     *  From Dolibarr 19, use 'dolcrypt' (reversible, core decrypts it when loading the account)
-     *  and encrypt keys already stored in clear. Before 19, no encryption (an unknown algo would
-     *  be hashed, which would destroy the key). Idempotent.
+     *  Tell if the users who had 'read' already received 'write', so that an activation never gives it back to a user
+     *  who must only read.
      *
-     *  @return void
+     *  Versions before 3.4.19 granted it without leaving a mark. They are recognized by BANKIMPORTAPI_ALLOW_CREATE,
+     *  added after the 'write' permission, or by a user or group who holds 'write'.
+     *
+     *  @return     int                 1 if already granted, 0 if not, -1 if KO
      */
-    private function fixKeyApiStorage()
+    private function isWriteAlreadyGranted()
     {
-		$useDolcrypt = ((int) DOL_VERSION >= 19 && function_exists('dolEncrypt'));
-		$param = serialize(array('options' => ($useDolcrypt ? array('dolcrypt' => '') : array())));
+        $write = (int) $this->numero + 1;
 
-		$this->db->query("UPDATE ".MAIN_DB_PREFIX."extrafields SET param = '".$this->db->escape($param)."', size = '255' WHERE elementtype = 'bank_account' AND name = 'key_api'");
-		// An encrypted key is ~50 chars longer than the key itself
-		$this->db->DDLUpdateField(MAIN_DB_PREFIX.'bank_account_extrafields', 'key_api', array('type' => 'varchar', 'value' => '255', 'null' => 'YES'));
+        $sql = "SELECT (SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."const WHERE ".$this->db->decrypt('name')." IN ('BANKIMPORTAPI_WRITE_GRANTED', 'BANKIMPORTAPI_ALLOW_CREATE'))";
+        $sql .= " + (SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."user_rights WHERE fk_id = ".$write.")";
+        $sql .= " + (SELECT COUNT(*) FROM ".MAIN_DB_PREFIX."usergroup_rights WHERE fk_id = ".$write.") as nb";
 
-		if (!$useDolcrypt) return;
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
+        $obj = $this->db->fetch_object($resql);
 
-		$resql = $this->db->query("SELECT rowid, key_api FROM ".MAIN_DB_PREFIX."bank_account_extrafields WHERE key_api IS NOT NULL AND key_api <> '' AND key_api NOT LIKE 'dolcrypt:%'");
-		if (!$resql) return;
-		while ($obj = $this->db->fetch_object($resql)) {
-			$this->db->query("UPDATE ".MAIN_DB_PREFIX."bank_account_extrafields SET key_api = '".$this->db->escape(dolEncrypt($obj->key_api))."' WHERE rowid = ".((int) $obj->rowid));
-		}
-		$this->db->free($resql);
+        return $obj->nb > 0 ? 1 : 0;
     }
 
     /**

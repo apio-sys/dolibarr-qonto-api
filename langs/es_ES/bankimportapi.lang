@@ -42,6 +42,14 @@ HideVatWarning = Ocultar el icono de aviso cuando el IVA no está importado
 Put1ToHideVatWarning = Poner el valor 1 para ocultar el icono (0 por defecto)
 DebugMode = Modo debug
 Put1InCaseOfBugToHelpDevTeam = Poner el valor 1 en caso de errores para ayudar a los desarrolladores (0 por defecto)
+ApiCredentials = Credenciales de la API bancaria
+ApiCredentialsHelp = Identificador y clave secreta generados en la aplicación web de Qonto. La clave guardada nunca se vuelve a mostrar: deje el campo vacío para conservarla. Vacíe el ID API para eliminar el identificador y la clave.
+ApiCredentialsReenableModule = Desactive y vuelva a activar el módulo para terminar su actualización y gestione aquí las credenciales de la API. Hasta entonces, el módulo usa las de la cuenta bancaria.
+ApiCredentialsNoAccount = Ninguna cuenta bancaria abierta está vinculada a una API bancaria: indique primero BANK API en la cuenta bancaria.
+ApiKeyStored = Hay una clave guardada
+ApiKeyNotStored = No hay ninguna clave guardada
+ApiLoginMissing = Falta el ID API
+ApiKeyNotValid = La KEY API contiene caracteres no permitidos
 
 #
 # Page À propos
@@ -119,6 +127,8 @@ NoProviderInvoice = Ninguna factura para este proveedor
 # Erreurs
 #
 EmptyBankid = Cuenta bancaria no definida
+BankApiLoginNotSet = Falta el identificador de la API (ID API) de esta cuenta bancaria: un administrador puede indicarlo en la configuración del módulo
+BankApiKeyNotSet = Falta la clave secreta de la API (KEY API) de esta cuenta bancaria: un administrador puede indicarla en la configuración del módulo
 EmptyRowid = Transacción no definida
 EmptyRefElement = Referencia no definida
 EmptyExpenseReportId = Informe de gastos no definido

@@ -42,6 +42,14 @@ HideVatWarning = Hide the warning icon when the VAT is not imported
 Put1ToHideVatWarning = Set the value to 1 to hide the icon (default 0)
 DebugMode = Debug mode
 Put1InCaseOfBugToHelpDevTeam = Set the value to 1 in case of bugs to help the developers (default 0)
+ApiCredentials = Bank API credentials
+ApiCredentialsHelp = Login and secret key generated in the Qonto web app. The stored key is never shown again: leave the field empty to keep it. Empty the ID API to delete the login and the key.
+ApiCredentialsReenableModule = Disable and re-enable the module to finish its upgrade, then set the API credentials here. Until then, the module keeps using the ones of the bank account.
+ApiCredentialsNoAccount = No open bank account is linked to a bank API: first set BANK API on the bank account.
+ApiKeyStored = A key is stored
+ApiKeyNotStored = No key stored
+ApiLoginMissing = ID API is missing
+ApiKeyNotValid = KEY API contains characters that are not allowed
 
 #
 # Page À propos
@@ -119,6 +127,8 @@ NoProviderInvoice = No invoice for this vendor
 # Erreurs
 #
 EmptyBankid = Bank account not defined
+BankApiLoginNotSet = No API login (ID API) for this bank account: an administrator can set it on the module setup page
+BankApiKeyNotSet = No API secret key (KEY API) for this bank account: an administrator can set it on the module setup page
 EmptyRowid = Transaction not defined
 EmptyRefElement = Reference not defined
 EmptyExpenseReportId = Expense report not defined

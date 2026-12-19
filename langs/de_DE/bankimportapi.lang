@@ -42,6 +42,14 @@ HideVatWarning = Warnsymbol ausblenden, wenn die MwSt. nicht importiert ist
 Put1ToHideVatWarning = Wert 1 setzen, um das Symbol auszublenden (Standard 0)
 DebugMode = Debug-Modus
 Put1InCaseOfBugToHelpDevTeam = Bei Fehlern den Wert 1 setzen, um den Entwicklern zu helfen (Standard 0)
+ApiCredentials = Zugangsdaten der Bank-API
+ApiCredentialsHelp = Login und geheimer Schlüssel aus der Qonto-Web-App. Der gespeicherte Schlüssel wird nie wieder angezeigt: Lassen Sie das Feld leer, um ihn zu behalten. Leeren Sie die ID API, um Login und Schlüssel zu löschen.
+ApiCredentialsReenableModule = Deaktivieren und reaktivieren Sie das Modul, um das Update abzuschließen, und verwalten Sie dann die API-Zugangsdaten hier. Bis dahin verwendet das Modul die Daten des Bankkontos.
+ApiCredentialsNoAccount = Kein offenes Bankkonto ist mit einer Bank-API verknüpft: Setzen Sie zuerst BANK API auf dem Bankkonto.
+ApiKeyStored = Ein Schlüssel ist gespeichert
+ApiKeyNotStored = Kein Schlüssel gespeichert
+ApiLoginMissing = Die ID API fehlt
+ApiKeyNotValid = Der KEY API enthält unzulässige Zeichen
 
 #
 # Page À propos
@@ -119,6 +127,8 @@ NoProviderInvoice = Keine Rechnung für diesen Lieferanten
 # Erreurs
 #
 EmptyBankid = Bankkonto nicht definiert
+BankApiLoginNotSet = Kein API-Login (ID API) für dieses Bankkonto: Ein Administrator kann ihn in der Modulkonfiguration eintragen
+BankApiKeyNotSet = Kein geheimer API-Schlüssel (KEY API) für dieses Bankkonto: Ein Administrator kann ihn in der Modulkonfiguration eintragen
 EmptyRowid = Transaktion nicht definiert
 EmptyRefElement = Referenz nicht definiert
 EmptyExpenseReportId = Spesenabrechnung nicht definiert
