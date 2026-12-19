@@ -82,6 +82,8 @@ Download the new zip and upload it the same way (or `git pull` in the module dir
 
 From 3.4.18, the API credentials are no longer on the bank account card but on the module setup page. Re-enabling the module moves them there and deletes the **ID API** and **KEY API** fields of the bank accounts. An older version can't read them any more: **back up** the `llx_bank_account_extrafields` table first if you may need to go back.
 
+From 3.4.19, re-enabling the module no longer changes who holds the **Create/pay** permission. Versions 2.30 to 3.4.18 gave it to everyone with **Read** each time: check it once after the upgrade, and remove it from the users who must only see the transactions.
+
 If you come from a 2.x version, read the [notes on upgrading from 2.x](#upgrading-from-2x) first.
 
 ## How it works, and what about security

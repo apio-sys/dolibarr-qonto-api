@@ -1,5 +1,8 @@
 # CHANGELOG BANK API (QONTO) FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 3.4.19
+FIX : Each time the module was enabled, every user and group with the Read permission also received the Create/pay permission, even when an administrator had removed it. It is now granted only once, when upgrading from a version older than 2.30, which did not have this permission. Versions 2.30 to 3.4.18 already gave it at each activation: check who holds Create/pay, and remove it from the users who must only see the transactions.
+
 ## 3.4.18
 SEC : The Qonto API login and secret key were extrafields of the bank account. Dolibarr decrypts such a key each time it loads the account, so it was given in clear to any user or application with the core permission to read bank accounts: in the answers of the REST API (GET bankaccounts), in the HTML of the bank account card (hidden behind the stars, depending on the Dolibarr version) and in the substitution variables of emails and documents. They are now kept in a table of the module, with the key encrypted, and set on the module setup page by administrators only. The key is never sent back to the browser. Disable and enable the module again: the existing credentials are moved to the table, then the ID API and KEY API fields of the bank accounts are deleted. An older version of the module can't read them any more, so back up the llx_bank_account_extrafields table before. Then generate a new secret key in Qonto, as the current one may have been read, and set it on the setup page.
 
