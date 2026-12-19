@@ -28,6 +28,8 @@ dol_include_once('/compta/bank/class/account.class.php');
 
 dol_include_once('/bankimportapi/class/qontoclient.class.php');
 
+dol_include_once('/bankimportapi/class/bankcredentials.class.php');
+
 dol_include_once('/core/class/commonobject.class.php');
 
 
@@ -100,7 +102,7 @@ class bankApi extends CommonObject
 	 */
 	public function getBankDatas($bankId,$dateFromTmstp,$dateToTmstp)
 	{
-		global $conf;
+		global $conf, $langs;
 		
 		$this->error = 0;
 		$this->errorMsg = '';
@@ -117,7 +119,7 @@ class bankApi extends CommonObject
 		
 		
 		$this->bankName = $bankObject->array_options['options_bank_name_api'];
-		$this->idBankApi = $bankObject->array_options['options_id_api'];
+		$this->loadCredentials($bankObject);
 		$this->rappro = $bankObject->rappro;
 		$this->bankLabel = $bankObject->ref;
 		$this->dolibarrBankId = $bankId;
@@ -126,16 +128,14 @@ class bankApi extends CommonObject
 		
 		if(empty($this->idBankApi) && !empty($this->bankName)){
 			$this->error = 1;
-			$this->errorMsg = 'Bank has no id defined for API';
+			$this->errorMsg = $langs->transnoentitiesnoconv('BankApiLoginNotSet');
 			
 			return $this;
 		}
 		
-		$this->keyBankApi = $bankObject->array_options['options_key_api'];
-
 		if(empty($this->keyBankApi) && !empty($this->bankName)){
 			$this->error = 1;
-			$this->errorMsg = 'Bank has no key defined for API';
+			$this->errorMsg = $langs->transnoentitiesnoconv('BankApiKeyNotSet');
 			
 			return $this;
 		}
@@ -163,6 +163,21 @@ class bankApi extends CommonObject
 	}
 	
 	
+	/**
+	 * Load the API credentials of a bank account, left empty if they can't be read
+	 *
+	 * @param  Account $bankObject Loaded bank account
+	 * @return void
+	 */
+	private function loadCredentials($bankObject)
+	{
+		$credentials = new BankApiCredentials($this->db);
+		$values = $credentials->fetchForAccount($bankObject);
+		$this->idBankApi = $values ? $values['login'] : '';
+		$this->keyBankApi = $values ? $values['key'] : '';
+	}
+
+
 	/**
 	 * get datas from QONTO API
 	 * @return object
@@ -346,8 +361,7 @@ class bankApi extends CommonObject
 			return false;
 		}
 		
-		$this->idBankApi = $bankObject->array_options['options_id_api'];
-		$this->keyBankApi = $bankObject->array_options['options_key_api'];
+		$this->loadCredentials($bankObject);
 		
 		if(empty($attachment_id)){
 			$this->error = 1;

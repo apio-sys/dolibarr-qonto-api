@@ -1,5 +1,8 @@
 # CHANGELOG BANK API (QONTO) FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 3.4.18
+SEC : The Qonto API login and secret key were extrafields of the bank account. Dolibarr decrypts such a key each time it loads the account, so it was given in clear to any user or application with the core permission to read bank accounts: in the answers of the REST API (GET bankaccounts), in the HTML of the bank account card (hidden behind the stars, depending on the Dolibarr version) and in the substitution variables of emails and documents. They are now kept in a table of the module, with the key encrypted, and set on the module setup page by administrators only. The key is never sent back to the browser. Disable and enable the module again: the existing credentials are moved to the table, then the ID API and KEY API fields of the bank accounts are deleted. An older version of the module can't read them any more, so back up the llx_bank_account_extrafields table before. Then generate a new secret key in Qonto, as the current one may have been read, and set it on the setup page.
+
 ## 3.4.17
 FIX : The module read the organization and its bank accounts from GET /v2/organizations/{slug}, which Qonto retires on 1 February 2027: from that date it answers 410 Gone, and no transaction could be listed or imported any more. It now uses GET /v2/organization, which returns the same organization and Qonto bank accounts for the same API key.
 

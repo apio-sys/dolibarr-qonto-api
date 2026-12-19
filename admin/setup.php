@@ -44,6 +44,7 @@ require_once DOL_DOCUMENT_ROOT . "/core/lib/admin.lib.php";
 require_once DOL_DOCUMENT_ROOT.'/core/class/html.formprojet.class.php';
 require_once DOL_DOCUMENT_ROOT.'/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT.'/core/class/translate.class.php';
+dol_include_once('/bankimportapi/class/bankcredentials.class.php');
 
 
 
@@ -70,9 +71,60 @@ $arrayofparameters=array(
 
 
 
+// Bank accounts linked to a bank API, as in the menu of the module
+$credentials = new BankApiCredentials($db);
+$credentialsReady = $credentials->tableExists();
+$apiAccounts = array();
+$sql = "SELECT b.rowid, b.ref, b.label, ef.bank_name_api";
+$sql .= " FROM ".MAIN_DB_PREFIX."bank_account as b";
+$sql .= " INNER JOIN ".MAIN_DB_PREFIX."bank_account_extrafields as ef ON b.rowid = ef.fk_object";
+$sql .= " WHERE b.entity = ".((int) $conf->entity)." AND b.clos = 0";
+$sql .= " AND ef.bank_name_api IS NOT NULL AND ef.bank_name_api NOT IN ('', '0')";
+$sql .= " ORDER BY b.label";
+$resql = $db->query($sql);
+if ($resql) {
+	while ($obj = $db->fetch_object($resql)) {
+		$apiAccounts[(int) $obj->rowid] = $obj;
+	}
+} else {
+	dol_print_error($db);
+}
+
+
 /*
  * Actions
  */
+
+if ($action == 'setcredentials' && $credentialsReady) {
+	// Checked here too, because the core check can be disabled. Only POST is read, so that a key never ends up in a URL.
+	if (GETPOST('token', 'alpha', 2) !== currentToken()) {
+		accessforbidden();
+	}
+	$error = 0;
+	foreach ($apiAccounts as $accountId => $account) {
+		if (!isset($_POST['api_login_'.$accountId])) {
+			continue;
+		}
+		$apiLogin = trim(GETPOST('api_login_'.$accountId, 'alphanohtml', 2));
+		// 'none': any other check could silently change the key. It is restricted to visible ASCII characters just below.
+		$apiKey = trim(GETPOST('api_key_'.$accountId, 'none', 2));
+		if ($apiKey !== '' && ($apiLogin === '' || !preg_match('/^[\x21-\x7E]{1,255}$/', $apiKey))) {
+			setEventMessages($account->label.' : '.$langs->trans($apiLogin === '' ? 'ApiLoginMissing' : 'ApiKeyNotValid'), null, 'errors');
+			$error++;
+			continue;
+		}
+		$result = ($apiLogin === '') ? $credentials->delete($accountId) : $credentials->save($accountId, $apiLogin, $apiKey);
+		if ($result < 0) {
+			setEventMessages($credentials->error, null, 'errors');
+			$error++;
+		}
+	}
+	if (!$error) {
+		setEventMessages($langs->trans('RecordSaved'), null);
+	}
+	header('Location: '.$_SERVER['PHP_SELF']);
+	exit;
+}
 
 if ((float) DOL_VERSION >= 6)
 {
@@ -225,6 +277,35 @@ else
 	print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?action=edit">'.$langs->trans("Modify").'</a>';
 	print '</div>';
 }	
+
+
+// API credentials of the bank accounts
+print '<br>';
+print load_fiche_titre($langs->trans('ApiCredentials'), '', '');
+if (!$credentialsReady) {
+	print '<div class="warning">'.$langs->trans('ApiCredentialsReenableModule').'</div>';
+} elseif (empty($apiAccounts)) {
+	print '<span class="opacitymedium">'.$langs->trans('ApiCredentialsNoAccount').'</span>';
+} else {
+	print '<span class="opacitymedium">'.$langs->trans('ApiCredentialsHelp').'</span><br><br>';
+	print '<form method="POST" action="'.$_SERVER["PHP_SELF"].'" autocomplete="off">';
+	print '<input type="hidden" name="token" value="'.newToken().'">';
+	print '<input type="hidden" name="action" value="setcredentials">';
+	print '<table class="noborder" width="100%">';
+	print '<tr class="liste_titre"><td class="titlefield">'.$langs->trans('BankAccount').'</td><td>ID API</td><td>KEY API</td></tr>';
+	foreach ($apiAccounts as $accountId => $account) {
+		$values = $credentials->fetch($accountId);
+		// The key itself is never sent to the browser, only whether there is one
+		$hasKey = ($values && $values['key'] !== '');
+		print '<tr class="oddeven"><td>'.dol_escape_htmltag($account->label).' ('.dol_escape_htmltag($account->bank_name_api).')</td>';
+		print '<td><input type="text" class="flat minwidth200" maxlength="255" name="api_login_'.$accountId.'" value="'.dol_escape_htmltag($values ? $values['login'] : '').'"></td>';
+		print '<td><input type="password" class="flat minwidth200" maxlength="255" autocomplete="new-password" name="api_key_'.$accountId.'" value="">';
+		print ' <span class="opacitymedium">'.$langs->trans($hasKey ? 'ApiKeyStored' : 'ApiKeyNotStored').'</span></td></tr>';
+	}
+	print '</table>';
+	print '<br><div class="center"><input class="button" type="submit" value="'.$langs->trans('Save').'"></div>';
+	print '</form>';
+}
 
 
 // Page end

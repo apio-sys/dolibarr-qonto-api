@@ -66,18 +66,21 @@ Then enable **Bank API (Qonto)** in *Home > Setup > Modules/Applications*.
 
 ## Configuration
 
-1. **Connect your Qonto account.** In *Banks | Cash > Bank accounts*, edit the Dolibarr account that matches your Qonto account and fill in:
+1. **Link your Qonto account.** In *Banks | Cash > Bank accounts*, edit the Dolibarr account that matches your Qonto account and fill in:
    - **BANK API**: `QONTO`
+   - **IBAN**: the IBAN of the Qonto account. It is needed when your Qonto organisation has more than one account, so the module picks the right one.
+2. **Enter the API credentials.** On the module setup page, as an administrator, fill in for this account:
    - **ID API**: your Qonto API login
    - **KEY API**: your Qonto API secret key
-   - **IBAN**: the IBAN of the Qonto account. It is needed when your Qonto organisation has more than one account, so the module picks the right one.
-2. **Open it.** After saving, the account shows up in the left menu of *Banks | Cash*, and clicking it lists the Qonto transactions of the last 45 days.
-3. **Give your team access.** Grant the module permissions to the users who need them: **Read** to see the transactions, **Create/pay** to process them.
-4. **Fine-tune (optional).** The module setup page sets the defaults: number of days shown, default project, default VAT rate, attachment transfer and whether new elements can be created.
+3. **Open it.** The account shows up in the left menu of *Banks | Cash*, and clicking it lists the Qonto transactions of the last 45 days.
+4. **Give your team access.** Grant the module permissions to the users who need them: **Read** to see the transactions, **Create/pay** to process them.
+5. **Fine-tune (optional).** The module setup page sets the defaults: number of days shown, default project, default VAT rate, attachment transfer and whether new elements can be created.
 
 ## Upgrading
 
 Download the new zip and upload it the same way (or `git pull` in the module directory). Then **disable and re-enable** the module in *Home > Setup > Modules/Applications*: some upgrades update the database or settings, and that only happens on activation. Your data and settings are kept.
+
+From 3.4.18, the API credentials are no longer on the bank account card but on the module setup page. Re-enabling the module moves them there and deletes the **ID API** and **KEY API** fields of the bank accounts. An older version can't read them any more: **back up** the `llx_bank_account_extrafields` table first if you may need to go back.
 
 If you come from a 2.x version, read the [notes on upgrading from 2.x](#upgrading-from-2x) first.
 
@@ -85,7 +88,7 @@ If you come from a 2.x version, read the [notes on upgrading from 2.x](#upgradin
 
 - The module talks to Qonto's official API directly from your Dolibarr server, over HTTPS with certificate checks. Nothing goes through a third-party service, and it bundles no third-party libraries.
 - It only **reads** from Qonto (transactions, account details and attachments). It never sends payments or changes anything on your Qonto account. Everything it creates is in Dolibarr.
-- On Dolibarr 19 and later, the API secret key is stored encrypted in the database.
+- The API credentials are kept in a table of the module, with the secret key encrypted. Only administrators can change them, and the key is never shown again, nor returned by Dolibarr's REST API.
 - What users can do is controlled by the module's Dolibarr permissions.
 
 Found a security issue? Please report it privately through [GitHub's security advisories](https://github.com/apio-sys/dolibarr-qonto-api/security/advisories/new) instead of opening a public issue.
@@ -125,8 +128,8 @@ The fork concentrates on Qonto: CSV import was removed, all third-party code rep
 
 - **Prérequis** : Dolibarr 20 ou plus récent (utilisé au quotidien sur Dolibarr 24), PHP 8, module Banques | Caisses activé, clé d'API Qonto (identifiant et clé secrète).
 - **Installation** : téléchargez le zip de la [dernière version](https://github.com/apio-sys/dolibarr-qonto-api/releases/latest), puis dans *Accueil > Configuration > Modules / Applications*, onglet **Déployer/Installer un module externe**, envoyez le zip et activez **Bank API (Qonto)**.
-- **Configuration** : sur la fiche du compte bancaire, renseignez **BANK API** = `QONTO`, **ID API**, **KEY API** et l'**IBAN**. Le compte apparaît alors dans le menu *Banques | Caisses*. Donnez ensuite les droits du module aux utilisateurs concernés.
-- **Sécurité** : le module ne fait que lire vos données Qonto et n'émet aucun paiement. La clé secrète est stockée chiffrée (Dolibarr 19 et plus).
+- **Configuration** : sur la fiche du compte bancaire, renseignez **BANK API** = `QONTO` et l'**IBAN**, puis, dans la configuration du module, l'**ID API** et la **KEY API** de ce compte. Le compte apparaît dans le menu *Banques | Caisses*. Donnez ensuite les droits du module aux utilisateurs concernés.
+- **Sécurité** : le module ne fait que lire vos données Qonto et n'émet aucun paiement. La clé secrète est stockée chiffrée dans une table du module, et n'est jamais réaffichée. Seuls les administrateurs peuvent la changer.
 - **Support** : maintenu par Apio systems, sans garantie de délai. Les [tickets](https://github.com/apio-sys/dolibarr-qonto-api/issues) et contributions sont bienvenus, en français comme en anglais.
 
 Ce module est un fork libre de *Bank Import API* de Florian DUFOURG ([simple-soft.eu](https://simple-soft.eu)), que nous remercions pour son travail.
