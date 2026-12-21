@@ -963,9 +963,10 @@ function bankimportapiAttachmentDir($object)
  * Store a downloaded file in the documents of an element
  *
  * An existing document is never replaced: the same file is kept as it is, and another file of the same name is
- * stored beside it, with a number (name-2.pdf). The file is complete before it gets its name.
+ * stored beside it, with a number (name-2.pdf). The complete file gets its name in one step, by a hard link: unlike
+ * rename(), link() fails when the name is taken. Where the disk or PHP does not allow it, nothing is stored.
  *
- * @param  resource $stream File, read from its start
+ * @param  resource $stream File
  * @param  int      $size   Size of the file, in bytes
  * @param  string   $dir    Directory, which exists
  * @param  string   $name   File name, already cleaned
@@ -973,43 +974,43 @@ function bankimportapiAttachmentDir($object)
  */
 function bankimportapiStoreAttachment($stream, $size, $dir, $name)
 {
+	// The warnings of the file functions would come before the JSON answer: they are silenced, and logged at the end
+	error_clear_last();
 	$temporary = $dir.'/.bankimportapi-'.bin2hex(random_bytes(8)).'.part';
 	$handle = @fopen($temporary, 'xb');
-	if (!$handle) {
-		return '';
-	}
-	rewind($stream);
-	$written = @stream_copy_to_stream($stream, $handle);
-	$closed = fclose($handle);
-	clearstatcache();
-
 	$stored = '';
-	if ($closed && $written === $size && filesize($temporary) === $size) {
-		$info = pathinfo($name);
-		$number = 1;
-		do {
-			$path = $dir.'/'.$info['filename'].($number > 1 ? '-'.$number : '').'.'.$info['extension'];
-			$number++;
-			if (is_file($path) && filesize($path) === $size && md5_file($path) === md5_file($temporary)) {
-				$stored = $path;
-				break;
+	if ($handle) {
+		try {
+			$written = @rewind($stream) ? @stream_copy_to_stream($stream, $handle) : false;
+			$closed = @fclose($handle);
+			$handle = null;
+			clearstatcache();
+			if ($closed && $written === $size && @filesize($temporary) === $size && function_exists('link')) {
+				$hash = @hash_file('sha256', $temporary);
+				$info = pathinfo($name);
+				$number = 1;
+				do {
+					$path = $dir.'/'.$info['filename'].($number > 1 ? '-'.$number : '').'.'.$info['extension'];
+					$number++;
+					$same = $hash !== false && is_file($path) && @filesize($path) === $size && @hash_file('sha256', $path) === $hash;
+					if ($same || @link($temporary, $path)) {
+						$stored = $path;
+					}
+					// Taken by another document, otherwise the link is not possible here
+				} while ($stored === '' && file_exists($path));
 			}
-			// Creating the name first reserves it: rename() alone would replace a document added in between
-			$reserved = @fopen($path, 'xb');
-			if ($reserved) {
-				fclose($reserved);
-				if (@rename($temporary, $path)) {
-					$stored = $path;
-				} else {
-					unlink($path);
-				}
-				break;
+		} finally {
+			if ($handle) {
+				@fclose($handle);
 			}
-			// Taken by another document, otherwise the directory can't be written
-		} while (file_exists($path));
+			if (!@unlink($temporary)) {
+				dol_syslog(__FUNCTION__.' temporary file left: '.$temporary, LOG_WARNING);
+			}
+		}
 	}
-	if (file_exists($temporary)) {
-		unlink($temporary);
+	if ($stored === '') {
+		$error = error_get_last();
+		dol_syslog(__FUNCTION__.' '.$name.' not stored in '.$dir.': '.($error ? $error['message'] : 'incomplete copy, or link() not available'), LOG_ERR);
 	}
 
 	return $stored;
