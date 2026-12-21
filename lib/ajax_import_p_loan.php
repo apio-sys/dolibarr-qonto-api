@@ -108,11 +108,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 
 
@@ -124,22 +125,22 @@ if (!bankimportapiInEntity('loan', 'loan', $emprunt_id)){
 
 if ($amount_interest != "" && $amount_interest != 0){
 	$amount_interest = str_replace(',','.',$amount_interest);
-	$amount_interest = floatval($amount_interest);
-	if (empty($amount_interest) || !is_double($amount_interest) || $amount_interest < 0){
+	if (!is_numeric($amount_interest) || $amount_interest < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("InterestNotValid").'<br>';
 	}
+	$amount_interest = floatval($amount_interest);
 }else{
 	$amount_interest = 0;
 }
 
 if ($amount_insurance != "" && $amount_insurance != 0){
 	$amount_insurance = str_replace(',','.',$amount_insurance);
-	$amount_insurance = floatval($amount_insurance);
-	if (empty($amount_insurance) || !is_double($amount_insurance) || $amount_insurance < 0){
+	if (!is_numeric($amount_insurance) || $amount_insurance < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("InsuranceNotValid").'<br>';
 	}
+	$amount_insurance = floatval($amount_insurance);
 }else{
 	$amount_insurance = 0;
 }

@@ -255,6 +255,27 @@ function bankimportapiPaymentAllowed($linkType, $paymentId)
 
 
 /**
+ * Amount of a payment typed in the "pay invoices" dialogs, in the number format of the user
+ *
+ * Rounded as the core rounds each payment, so that the total compared to the transaction is the total paid.
+ *
+ * @param  string       $value Value typed
+ * @return float|string        The amount, or a string that is_numeric() refuses when it is not one ('' when empty)
+ */
+function bankimportapiTypedAmount($value)
+{
+	$value = trim($value);
+	// price2num() drops what is not a digit, so "12abc" would be paid as 12
+	if (!is_numeric($value) && preg_match("/[^0-9.,'\p{Z}\p{Sc}-]/u", $value)) {
+		return $value;
+	}
+	$amount = price2num($value);
+
+	return is_numeric($amount) ? (float) price2num($amount, 'MT') : $amount;
+}
+
+
+/**
  * Prepare admin pages header
  *
  * @return array

@@ -119,11 +119,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 if (!validateDate($datefacturation)){
 	$retour['error']++;
@@ -147,19 +148,19 @@ if (!bankimportapiThirdpartyAllowed($socid)){
 
 if ($montant_tva == "" || $montant_tva == 'auto'){
 	$montant_ht = str_replace(',','.',$montant_ht);
-	$montant_ht = floatval($montant_ht);
-	if (empty($montant_ht) || !is_double($montant_ht) || $montant_ht < 0){
+	if (!is_numeric($montant_ht) || $montant_ht <= 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 	}
+	$montant_ht = floatval($montant_ht);
 	$montant_tva = $montant_ttc - $montant_ht;
 }else{
 	$montant_tva = str_replace(',','.',$montant_tva);
-	$montant_tva = floatval($montant_tva);
-	if (!is_double($montant_tva) || $montant_tva < 0){
+	if (!is_numeric($montant_tva) || $montant_tva < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 	}
+	$montant_tva = floatval($montant_tva);
 	$montant_ht = $montant_ttc - $montant_tva;
 }
 

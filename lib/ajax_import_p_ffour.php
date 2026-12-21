@@ -84,7 +84,7 @@ foreach($formTab as $key=>$val){
 	if (substr($key, 0, 7) == 'amount_')
 	{
 		$cursorfacid = substr($key, 7);
-		$amounts[$cursorfacid] = price2num(trim($val));
+		$amounts[$cursorfacid] = bankimportapiTypedAmount($val);
 		
 		
 		if (!empty($amounts[$cursorfacid])) {
@@ -132,11 +132,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 if (!bankimportapiThirdpartyAllowed($socid)){
 	$retour['error']++;
@@ -145,7 +146,7 @@ if (!bankimportapiThirdpartyAllowed($socid)){
 
 
 
-if (empty($totalPayment) || strval($totalPayment) != strval($montant_ttc)){
+if (empty($totalPayment) || price2num($totalPayment, 'MT') != price2num($montant_ttc, 'MT')){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotEqualToInvoices", price($totalPayment), price($montant_ttc)).'<br>';
 }
