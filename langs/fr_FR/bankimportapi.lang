@@ -171,5 +171,6 @@ AttachmentsTransactionNotFound = Qonto ne renvoie pas cette transaction sur ce c
 AttachmentsCopyInterrupted = erreur inattendue, voir les journaux de Dolibarr
 AttachmentTypeRefused = %s : refusée, ce n'est pas un fichier PDF, PNG, JPEG ou GIF valide
 AttachmentTooLarge = %s : refusée, le fichier dépasse %s Mo
-AttachmentsTotalTooLarge = %s : non copiée, les pièces jointes d'un import sont limitées à %s Mo au total
+AttachmentsTotalTooLarge = %s : non copiée, un import télécharge au plus %s Mo de pièces jointes
+AttachmentsWrittenTooLarge = %s : non copiée vers %s, un import écrit au plus %s Mo de pièces jointes
 AttachmentDownloadFailed = %s : échec du téléchargement, %s

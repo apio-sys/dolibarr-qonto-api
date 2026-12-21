@@ -171,5 +171,6 @@ AttachmentsTransactionNotFound = Qonto does not return this transaction on this 
 AttachmentsCopyInterrupted = unexpected error, see Dolibarr logs
 AttachmentTypeRefused = %s: refused, it is not a valid PDF, PNG, JPEG or GIF file
 AttachmentTooLarge = %s: refused, the file is larger than %s MB
-AttachmentsTotalTooLarge = %s: not copied, the attachments of an import are limited to %s MB in all
+AttachmentsTotalTooLarge = %s: not copied, an import downloads %s MB of attachments at most
+AttachmentsWrittenTooLarge = %s: not copied to %s, an import writes %s MB of attachments at most
 AttachmentDownloadFailed = %s: the download failed, %s

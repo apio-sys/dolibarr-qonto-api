@@ -1033,6 +1033,8 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 
 	// 5 attachments, the most Qonto keeps on a transaction, of 15 MB, the size it documents for them
 	$maxTotal = 5 * 15 * 1048576;
+	// The same file goes to every invoice paid: twice the download, so that a receipt of 15 MB still goes to 10 of them
+	$maxWritten = 2 * $maxTotal;
 
 	// The failure branches below add to it: the callers read $res['error'] and $res['message']
 	$retour = array('error' => 0, 'message' => '');
@@ -1062,6 +1064,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 
 	$bankobject = new bankApi($db);
 	$total = 0;
+	$written = 0;
 	$destfull = '';
 	foreach (array_unique($listOfIdsAttachement) as $id) {
 		// The URL expires: it is asked just before the download, which can be long for the files before this one
@@ -1078,8 +1081,13 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 		}
 
 		$maxSize = min(QontoApiClient::MAX_FILE_SIZE, $maxTotal - $total);
+		if ($maxSize <= 0) {
+			$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
+			continue;
+		}
+		$received = 0;
 		try {
-			$file = QontoApiClient::downloadFile($url, $maxSize);
+			$file = QontoApiClient::downloadFile($url, $maxSize, $received);
 		} catch (QontoApiException $e) {
 			if ($e->getCode() != QontoApiClient::FILE_TOO_LARGE) {
 				$refuse($langs->transnoentitiesnoconv("AttachmentDownloadFailed", $urlName, $e->getMessage()));
@@ -1089,8 +1097,10 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 				$refuse($langs->transnoentitiesnoconv("AttachmentTooLarge", $urlName, $maxSize / 1048576));
 			}
 			continue;
+		} finally {
+			// A failed download has used the network too
+			$total += $received;
 		}
-		$total += $file['size'];
 
 		// A storage server gives a generic type to a file stored without one: Qonto knows the real one
 		$type = bankimportapiMediaType($file['type']);
@@ -1101,18 +1111,27 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 		if ($name === '') {
 			$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
 		} else {
+			$left = array();
 			foreach ($dirs as $dir) {
+				if ($written + $file['size'] > $maxWritten) {
+					$left[] = basename($dir);
+					continue;
+				}
 				dol_syslog('dolimportAPI_add_file_process upload_dir='.$dir, LOG_DEBUG);
 				if (dol_mkdir($dir) < 0) {
 					$refuse('Error using function dol_mkdir with parameter: '.$dir);
 					continue;
 				}
+				$written += $file['size'];
 				$path = bankimportapiStoreAttachment($file['stream'], $file['size'], $dir, $name);
 				if ($path === '') {
 					$refuse($name.' : '.$langs->transnoentitiesnoconv("ErrorFileNotUploaded"));
 				} else {
 					$destfull = $path;
 				}
+			}
+			if (!empty($left)) {
+				$refuse($langs->transnoentitiesnoconv("AttachmentsWrittenTooLarge", $name, implode(', ', $left), $maxWritten / 1048576));
 			}
 		}
 		fclose($file['stream']);

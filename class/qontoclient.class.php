@@ -158,12 +158,14 @@ class QontoApiClient
 	 *
 	 * @param  string $url     URL given by getAttachment()
 	 * @param  int    $maxSize Largest size accepted, in bytes
+	 * @param  int    $size    Set to the bytes received, even when the download fails
 	 * @return array           'stream' (read from its start, deleted when closed), 'size' in bytes and 'type' (Content-Type)
 	 */
-	public static function downloadFile($url, $maxSize = self::MAX_FILE_SIZE)
+	public static function downloadFile($url, $maxSize = self::MAX_FILE_SIZE, &$size = 0)
 	{
 		global $conf;
 
+		$size = 0;
 		$parts = parse_url($url);
 		if (empty($parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
 			throw new QontoApiException('address refused, only https addresses without port nor credentials are allowed');
@@ -176,7 +178,6 @@ class QontoApiClient
 			throw new QontoApiException('address refused, '.$host.' is not a known Qonto host (see BANKIMPORTAPI_ATTACHMENT_HOSTS in the README of the module)');
 		}
 
-		$size = 0;
 		$tooLarge = false;
 		// Kept in memory up to 2 MB, then in a temporary file: nothing is written in the documents before the checks
 		$stream = @fopen('php://temp', 'w+b');
@@ -191,6 +192,8 @@ class QontoApiClient
 			CURLOPT_SSL_VERIFYHOST => 2,
 			CURLOPT_CONNECTTIMEOUT => 10,
 			CURLOPT_TIMEOUT => 120,
+			// Refused before the first byte when the server gives the size
+			CURLOPT_MAXFILESIZE_LARGE => $maxSize,
 			// The proxy variables of the environment would change who resolves the host: an empty value ignores them
 			CURLOPT_NOPROXY => '',
 			// Counted while reading, as the size announced by the server can be missing or wrong
@@ -219,7 +222,7 @@ class QontoApiClient
 			}
 			$done = curl_exec($ch);
 			$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-			if ($tooLarge) {
+			if ($tooLarge || curl_errno($ch) === CURLE_FILESIZE_EXCEEDED) {
 				throw new QontoApiException('file larger than '.$maxSize.' bytes', self::FILE_TOO_LARGE);
 			}
 			if ($done === false) {

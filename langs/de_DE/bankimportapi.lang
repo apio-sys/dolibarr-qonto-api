@@ -171,5 +171,6 @@ AttachmentsTransactionNotFound = Qonto liefert diese Transaktion für dieses Ban
 AttachmentsCopyInterrupted = unerwarteter Fehler, siehe Dolibarr-Protokolle
 AttachmentTypeRefused = %s: abgelehnt, keine gültige PDF-, PNG-, JPEG- oder GIF-Datei
 AttachmentTooLarge = %s: abgelehnt, die Datei ist größer als %s MB
-AttachmentsTotalTooLarge = %s: nicht kopiert, die Anhänge eines Imports sind auf insgesamt %s MB begrenzt
+AttachmentsTotalTooLarge = %s: nicht kopiert, ein Import lädt höchstens %s MB an Anhängen herunter
+AttachmentsWrittenTooLarge = %s: nicht nach %s kopiert, ein Import schreibt höchstens %s MB an Anhängen
 AttachmentDownloadFailed = %s: Der Download ist fehlgeschlagen, %s
