@@ -172,6 +172,8 @@ if(empty($retour['error'])){
 		$sql = 'SELECT rowid, label as ref, amount, sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_various';
 		$sql .= ' WHERE amount = '.$montant_ttc;
+		// The only type that holds payments of both directions
+		$sql .= ' AND sens = '.bankimportapiTransactionSens($transactionLine);
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
 		$sql .= ' AND datep > "'.$dateRequestMySqlFormat.'"';
 		

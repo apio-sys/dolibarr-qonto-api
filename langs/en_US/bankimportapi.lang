@@ -142,6 +142,7 @@ PaymentModeNotDefined = Payment method not defined
 PaymentTypeNotDefine = Unknown type of link
 LinkTypeNotDefined = Type of link not defined
 PaymentNotDefined = Payment not defined
+PaymentOtherDirection = This payment goes the other way: a payment received can only be linked to a credit, a payment made to a debit
 DateBadFormat = Wrong date format
 AmountNotValid = Amount not valid
 AmountNotNumeric = An amount is not a number

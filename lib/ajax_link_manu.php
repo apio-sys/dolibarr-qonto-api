@@ -123,6 +123,23 @@ if (empty($payment_id) && $link_type != 'no_link'){
 	$retour['message'] .= $langs->trans("PaymentNotDefined").'<br>';
 }
 
+// The list only offers the payments of the right direction, but it may have been filled for another transaction
+if (!$retour['error'] && $link_type == 'payment_various'){
+	$resql = $db->query("SELECT sens FROM ".MAIN_DB_PREFIX."payment_various WHERE rowid = ".((int) $payment_id));
+	$payment = $resql ? $db->fetch_object($resql) : null;
+	if (!$resql){
+		dol_syslog('ajax_link_manu.php SQL error: '.$db->lasterror(), LOG_ERR);
+		$retour['error']++;
+		$retour['message'] .= 'SQL error, see Dolibarr logs<br>';
+	}elseif (!$payment){
+		$retour['error']++;
+		$retour['message'] .= $langs->trans("PaymentNotDefined").'<br>';
+	}elseif ((int) $payment->sens !== bankimportapiTransactionSens($transactionLine)){
+		$retour['error']++;
+		$retour['message'] .= $langs->trans("PaymentOtherDirection").'<br>';
+	}
+}
+
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

@@ -142,6 +142,7 @@ PaymentModeNotDefined = Forma de pago no definida
 PaymentTypeNotDefine = Tipo de vínculo desconocido
 LinkTypeNotDefined = Tipo de vínculo no definido
 PaymentNotDefined = Pago no definido
+PaymentOtherDirection = Este pago va en el otro sentido: un pago recibido solo se puede enlazar a un abono, un pago emitido a un cargo
 DateBadFormat = Formato de fecha incorrecto
 AmountNotValid = Importe no válido
 AmountNotNumeric = Un importe no es un número

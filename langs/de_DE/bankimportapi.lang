@@ -142,6 +142,7 @@ PaymentModeNotDefined = Zahlungsart nicht definiert
 PaymentTypeNotDefine = Unbekannte Art der Verknüpfung
 LinkTypeNotDefined = Art der Verknüpfung nicht definiert
 PaymentNotDefined = Zahlung nicht definiert
+PaymentOtherDirection = Diese Zahlung geht in die andere Richtung: Eine erhaltene Zahlung kann nur mit einer Gutschrift verknüpft werden, eine geleistete nur mit einer Belastung
 DateBadFormat = Falsches Datumsformat
 AmountNotValid = Betrag nicht gültig
 AmountNotNumeric = Ein Betrag ist keine Zahl
