@@ -739,15 +739,61 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 		return $retour;
 	}
 
-	// Fetched again because an endpoint may change the object for its answer, and the copy builds the
-	// directory from its ref
-	$object->fetch($object->id);
-	$res = transferFiles($bankId, $object, array_values((array) $transactionLine['attachment_ids']));
-	if (!empty($res['error'])) {
-		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$res['message'];
+	$listed = bankimportapiListedAttachments($bankId, $transactionLine);
+	$message = $listed['message'];
+	if (!empty($listed['ids'])) {
+		// Fetched again because an endpoint may change the object for its answer, and the copy builds the
+		// directory from its ref
+		$object->fetch($object->id);
+		$res = transferFiles($bankId, $object, $listed['ids']);
+		if (!empty($res['error'])) {
+			$message .= $res['message'];
+		}
+	}
+	if ($message !== '') {
+		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$message;
 	}
 
 	return $retour;
+}
+
+/**
+ * Attachments asked by the page that Qonto lists for the imported transaction
+ *
+ * The ids come from the browser and the API key reads every attachment of the organization, so they are only kept
+ * when Qonto itself gives them for this transaction. Qonto can't be asked for a transaction by its transaction_id:
+ * the account is listed around the settlement date sent by the page. A wrong date only makes the transaction missing.
+ *
+ * @param  int   $bankId          Dolibarr bank account id
+ * @param  array $transactionLine Qonto transaction sent by the page
+ * @return array                  'ids' to copy, and 'message' (HTML) about the ones left out, empty if none
+ */
+function bankimportapiListedAttachments($bankId, $transactionLine)
+{
+	global $db, $langs;
+
+	dol_include_once('/bankimportapi/class/bankapi.class.php');
+
+	$settledAt = empty($transactionLine['settled_at']) ? 0 : (int) $transactionLine['settled_at'];
+	$bankobject = new bankApi($db);
+	$bankobject->getBankDatas($bankId, $settledAt - 60, $settledAt + 60);
+	if (!empty($bankobject->error)) {
+		return array('ids' => array(), 'message' => dol_escape_htmltag($bankobject->errorMsg).'<br>');
+	}
+
+	$id = $transactionLine['transaction_id'];
+	$known = isset($bankobject->transaction[$id]) ? (array) $bankobject->transaction[$id]['attachment_ids'] : array();
+	$result = array('ids' => array(), 'message' => '');
+	foreach ((array) $transactionLine['attachment_ids'] as $attachmentId) {
+		if (in_array($attachmentId, $known, true)) {
+			$result['ids'][] = $attachmentId;
+		} else {
+			$name = is_string($attachmentId) ? $attachmentId : json_encode($attachmentId);
+			$result['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentNotOfTransaction", $name)).'<br>';
+		}
+	}
+
+	return $result;
 }
 
 /**
