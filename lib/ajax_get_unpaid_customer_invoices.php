@@ -203,13 +203,13 @@ if(empty($retour['error'])){
 								$htmlList .= '<button type="button" class="btn-low-emphasis --btn-icon AutoFillAmout" data-rowname="'.$namef.'" data-value="'.($sign * $multicurrency_remaintopay).'">';
 								$htmlList .= img_picto("Auto fill", 'rightarrow.png');
 								$htmlList .= '</button>';
-							$htmlList .='<input type="text" class="maxwidth75 multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+							$htmlList .='<input type="text" class="maxwidth75 multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
 							$htmlList .='<input type="hidden" class="multicurrency_remain" name="'.$nameRemain.'" value="'.$multicurrency_remaintopay.'">';
 						}
 						else
 						{
-							$htmlList .='<input type="text" class="maxwidth75" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef)).'" disabled>';
-							$htmlList .='<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+							$htmlList .='<input type="text" class="maxwidth75" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'" disabled>';
+							$htmlList .='<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
 						}
 					}
 					$htmlList .="</td>";

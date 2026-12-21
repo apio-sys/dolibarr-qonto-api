@@ -248,12 +248,12 @@ if(empty($retour['error'])){
 								$htmlList .= img_picto("Auto fill", 'rightarrow.png');
 								$htmlList .= '</button>';
 								$htmlList .= '<input type=hidden class="multicurrency_remain" name="'.$nameRemain.'" value="'.$multicurrency_remaintopay.'">';
-								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
 						}
 						else
 						{
-							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef)).'" disabled>';
-							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'" disabled>';
+							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
 						}
 					}
 					$htmlList .= "</td>";
