@@ -725,11 +725,12 @@ function bankimportapiImportEnd($retour, $level, $id_line, $id_bank)
  * Files can't be rolled back: they are copied once the import is committed, and a failed copy is reported
  * without undoing the import.
  *
- * @param  array        $retour          Result of the endpoint: 'error' count and 'message'
- * @param  int          $bankId          Dolibarr bank account id
- * @param  CommonObject $object          Element created or paid by the import
- * @param  array        $transactionLine Qonto transaction sent by the page
- * @return array                         $retour, with a warning when the copy failed
+ * @param  array                       $retour          Result of the endpoint: 'error' count and 'message'
+ * @param  int                         $bankId          Dolibarr bank account id
+ * @param  CommonObject|CommonObject[] $object          Element created or paid by the import, or all of them at once, so
+ *                                                      that Qonto is only asked once
+ * @param  array                       $transactionLine Qonto transaction sent by the page
+ * @return array                                        $retour, with a warning when the copy failed
  */
 function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLine)
 {
@@ -739,16 +740,25 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 		return $retour;
 	}
 
-	$listed = bankimportapiListedAttachments($bankId, $transactionLine);
-	$message = $listed['message'];
-	if (!empty($listed['ids'])) {
-		// Fetched again because an endpoint may change the object for its answer, and the copy builds the
-		// directory from its ref
-		$object->fetch($object->id);
-		$res = transferFiles($bankId, $object, $listed['ids']);
-		if (!empty($res['error'])) {
-			$message .= $res['message'];
+	try {
+		$listed = bankimportapiListedAttachments($bankId, $transactionLine);
+		$message = $listed['message'];
+		if (!empty($listed['ids'])) {
+			$elements = is_array($object) ? $object : array($object);
+			foreach ($elements as $element) {
+				// Fetched again because an endpoint may change the object for its answer, and the copy builds the
+				// directory from its ref
+				$element->fetch($element->id);
+			}
+			$res = transferFiles($bankId, $elements, $listed['ids']);
+			if (!empty($res['error'])) {
+				$message .= $res['message'];
+			}
 		}
+	} catch (Throwable $e) {
+		// The import is committed: without an answer, the page would show it as failed and the user would try again
+		dol_syslog(__FUNCTION__.' '.get_class($e).': '.$e->getMessage(), LOG_ERR);
+		$message = $langs->trans("AttachmentsCopyInterrupted").'<br>';
 	}
 	if ($message !== '') {
 		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$message;
@@ -777,14 +787,21 @@ function bankimportapiListedAttachments($bankId, $transactionLine)
 	$settledAt = empty($transactionLine['settled_at']) ? 0 : (int) $transactionLine['settled_at'];
 	$bankobject = new bankApi($db);
 	$bankobject->getBankDatas($bankId, $settledAt - 60, $settledAt + 60);
+	// Not found is not the same as not listed: only the last one says something about the attachment
+	$id = $transactionLine['transaction_id'];
+	$message = '';
 	if (!empty($bankobject->error)) {
-		return array('ids' => array(), 'message' => dol_escape_htmltag($bankobject->errorMsg).'<br>');
+		$message = $langs->transnoentitiesnoconv("AttachmentsLookupFailed", $bankobject->errorMsg);
+	} elseif (!isset($bankobject->transaction[$id])) {
+		$message = $langs->transnoentitiesnoconv($bankobject->transactionsTruncated ? "AttachmentsLookupTruncated" : "AttachmentsTransactionNotFound");
+	}
+	if ($message !== '') {
+		return array('ids' => array(), 'message' => dol_escape_htmltag($message).'<br>');
 	}
 
-	$id = $transactionLine['transaction_id'];
-	$known = isset($bankobject->transaction[$id]) ? (array) $bankobject->transaction[$id]['attachment_ids'] : array();
+	$known = (array) $bankobject->transaction[$id]['attachment_ids'];
 	$result = array('ids' => array(), 'message' => '');
-	foreach ((array) $transactionLine['attachment_ids'] as $attachmentId) {
+	foreach (array_unique((array) $transactionLine['attachment_ids'], SORT_REGULAR) as $attachmentId) {
 		if (in_array($attachmentId, $known, true)) {
 			$result['ids'][] = $attachmentId;
 		} else {

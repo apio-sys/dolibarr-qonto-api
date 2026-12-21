@@ -250,12 +250,14 @@ if (!$retour['error'])
 	$retour = bankimportapiImportEnd($retour, $transactionLevel, $id_line, $bankId);
 	// The attachments go to each paid invoice
 	if (!$retour['error'] && !empty($transactionLine['attachment_ids'])) {
+		$invoices = array();
 		foreach ($tab as $key => $val) {
 			$invoice = new FactureFournisseur($db);
 			if ($invoice->fetch($key) > 0) {
-				$retour = bankimportapiCopyAttachments($retour, $bankId, $invoice, $transactionLine);
+				$invoices[] = $invoice;
 			}
 		}
+		$retour = bankimportapiCopyAttachments($retour, $bankId, $invoices, $transactionLine);
 	}
 }
 
