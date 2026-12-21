@@ -37,6 +37,7 @@ dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies', 'multicurrency'));
 
+$retour = array('error' => 0, 'message' => '');
 $soc_id = GETPOST('soc_id', 'int');
 
 if (empty($soc_id)){
@@ -60,7 +61,7 @@ if(empty($retour['error'])){
 	$sql .= ' AND (f.fk_soc = '.$soc_id;
 	// Can pay invoices of all child of myself
 	if (!empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES)) {
-		$sql .= ' OR f.fk_soc IN (SELECT rowid FROM '.MAIN_DB_PREFIX.'societe WHERE parent = '.$facture->thirdparty->id.')';
+		$sql .= ' OR f.fk_soc IN (SELECT rowid FROM '.MAIN_DB_PREFIX.'societe WHERE parent = '.((int) $soc_id).')';
 	}
 	$sql .= ') AND f.paye = 0';
 	$sql .= ' AND f.fk_statut = 1'; // Statut=0 => not validated, Statut=2 => canceled
@@ -105,7 +106,7 @@ if(empty($retour['error'])){
 			$htmlList .='<td align="right">&nbsp;</td>';
 			$htmlList .="</tr>\n";
 
-			$total = 0;
+			$total_ttc = 0;
 			$totalrecu = 0;
 			$totalrecucreditnote = 0;
 			$totalrecudeposits = 0;
@@ -137,11 +138,12 @@ if(empty($retour['error'])){
 				}
 
 
-				$htmlList .='<tr class="oddeven'.(($invoice->id == $facid) ? ' highlight' : '').'">';
+				$htmlList .='<tr class="oddeven">';
 
 				$htmlList .='<td class="nowraponall">';
 				$htmlList .=$invoice->getNomUrl(1, '');
-				if ($objp->socid != $facture->thirdparty->id) $htmlList .=' - '.$soc->getNomUrl(1).' ';
+				// Only an invoice of a subsidiary has another customer than the one chosen in the dialog
+				if ($objp->socid != $soc_id) $htmlList .=' - '.$soc->getNomUrl(1).' ';
 				$htmlList .="</td>\n";
 
 				// Date
@@ -255,19 +257,11 @@ if(empty($retour['error'])){
 				$parameters = array();
 				$reshook = $hookmanager->executeHooks('printFieldListValue', $parameters, $objp, $action); // Note that $action and $object may have been modified by hook
 
-				// Warning
-				$htmlList .='<td align="center" width="16">';
-				//$htmlList .="xx".$amounts[$invoice->id]."-".$amountsresttopay[$invoice->id]."<br>";
-				if ($amounts[$invoice->id] && (abs($amounts[$invoice->id]) > abs($amountsresttopay[$invoice->id]))
-					|| $multicurrency_amounts[$invoice->id] && (abs($multicurrency_amounts[$invoice->id]) > abs($multicurrency_amountsresttopay[$invoice->id])))
-				{
-					$htmlList .=' '.img_warning($langs->trans("PaymentHigherThanReminderToPay"));
-				}
-				$htmlList .='</td>';
+				// Keeps the last column of the header
+				$htmlList .='<td align="center" width="16"></td>';
 
 				$htmlList .="</tr>\n";
 
-				$total += $objp->total;
 				$total_ttc += $objp->total_ttc;
 				$totalrecu += $paiement;
 				$totalrecucreditnote += $creditnotes;
