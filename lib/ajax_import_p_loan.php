@@ -68,7 +68,7 @@ $label_banque = $transactionLine['label'];
 $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
-$emprunt_id = $formTab['emprunt_id'];
+$emprunt_id = (int) $formTab['emprunt_id'];
 $amount_insurance = $formTab['amount_insurance'];
 $amount_interest = $formTab['amount_interest'];
 
@@ -117,7 +117,7 @@ if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
 
 
 
-if (empty($emprunt_id) || $emprunt_id < 1){
+if (!bankimportapiInEntity('loan', 'loan', $emprunt_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("LoanNotValid").'<br>';
 }

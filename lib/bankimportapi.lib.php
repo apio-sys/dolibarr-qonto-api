@@ -186,6 +186,75 @@ function bankimportapiInvoicesAllowed($table, $ids, $socid)
 
 
 /**
+ * Whether the user may link a transaction to an existing payment: it is in the entity, and for the payment of
+ * invoices, the user may see their third parties
+ *
+ * With FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES, the core lets the user pay the invoices of the subsidiaries of a
+ * third party from its own ones: seeing the parent company is then enough, or that payment could not be linked.
+ *
+ * @param  string $linkType  Type of link of the "link" dialog
+ * @param  int    $paymentId Id of the payment, or of the VAT for the type 'tva'
+ * @return bool              false too when the type is unknown
+ */
+function bankimportapiPaymentAllowed($linkType, $paymentId)
+{
+	global $db, $conf;
+
+	// Table of the payment, then the table that holds its entity and the column leading to it when it has none
+	$sources = array(
+		'payment' => array('paiement', 'invoice'),
+		'payment_supplier' => array('paiementfourn', 'supplier_invoice'),
+		'tva' => array('tva', 'tva'),
+		'chargesociales' => array('paiementcharge', 'chargesociales', 'chargesociales', 'fk_charge'),
+		'payment_salary' => array('payment_salary', 'salary'),
+		'payment_expensereport' => array('payment_expensereport', 'expensereport', 'expensereport', 'fk_expensereport'),
+		'payment_loan' => array('payment_loan', 'loan', 'loan', 'fk_loan'),
+		'payment_donation' => array('payment_donation', 'don', 'don', 'fk_donation'),
+		'payment_various' => array('payment_various', 'payment_various'),
+	);
+	if (!isset($sources[$linkType])) {
+		return false;
+	}
+	$source = $sources[$linkType];
+
+	if (isset($source[2])) {
+		$sql = "SELECT e.rowid FROM ".MAIN_DB_PREFIX.$source[0]." as p INNER JOIN ".MAIN_DB_PREFIX.$source[2]." as e ON e.rowid = p.".$source[3];
+	} else {
+		$sql = "SELECT p.rowid FROM ".MAIN_DB_PREFIX.$source[0]." as p";
+	}
+	$sql .= " WHERE p.rowid = ".((int) $paymentId)." AND ".(isset($source[2]) ? 'e' : 'p').".entity IN (".getEntity($source[1]).")";
+	$resql = $db->query($sql);
+	if (!$resql) {
+		dol_syslog(__FUNCTION__.' SQL error: '.$db->lasterror(), LOG_ERR);
+		return false;
+	}
+	if ($db->num_rows($resql) == 0) {
+		return false;
+	}
+
+	if ($linkType == 'payment') {
+		$sql = "SELECT DISTINCT f.fk_soc, s.parent FROM ".MAIN_DB_PREFIX."paiement_facture as pf INNER JOIN ".MAIN_DB_PREFIX."facture as f ON f.rowid = pf.fk_facture INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = f.fk_soc WHERE pf.fk_paiement = ".((int) $paymentId);
+	} elseif ($linkType == 'payment_supplier') {
+		$sql = "SELECT DISTINCT f.fk_soc, s.parent FROM ".MAIN_DB_PREFIX."paiementfourn_facturefourn as pf INNER JOIN ".MAIN_DB_PREFIX."facture_fourn as f ON f.rowid = pf.fk_facturefourn INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = f.fk_soc WHERE pf.fk_paiementfourn = ".((int) $paymentId);
+	} else {
+		return true;
+	}
+	$resql = $db->query($sql);
+	if (!$resql) {
+		dol_syslog(__FUNCTION__.' SQL error: '.$db->lasterror(), LOG_ERR);
+		return false;
+	}
+	$subsidiaries = !empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES);
+	while ($obj = $db->fetch_object($resql)) {
+		if (!bankimportapiThirdpartyAllowed($obj->fk_soc) && !($subsidiaries && bankimportapiThirdpartyAllowed($obj->parent))) {
+			return false;
+		}
+	}
+	return true;
+}
+
+
+/**
  * Prepare admin pages header
  *
  * @return array

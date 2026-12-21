@@ -68,7 +68,7 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $ref_element = $formTab['ref_element'];
 $datefacturation = (!empty($formTab['datecreditnote']) && strlen($formTab['datecreditnote']) == 10)?convertDatePost($formTab['datecreditnote']):'';
-$projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
+$projectid = (empty($conf->projet->enabled))?null:(int) $formTab['projectid'];
 $label = $formTab['label'];
 $montant_ht = $formTab['montant_ht'];
 $montant_tva = $formTab['montant_tva'];
@@ -99,7 +99,7 @@ $retour['message'] .= '<br>sourceinvoice: '.$sourceinvoice;
 
 
 if($formTab['detail_type'] == "product"){
-	$idprod = $formTab['idprod'];
+	$idprod = (int) $formTab['idprod'];
 	$detail_achat = '';
 	
 }else{
@@ -159,7 +159,7 @@ if (empty($ref_element)){
 	$retour['message'] .= $langs->trans("EmptyRefElement").'<br>';
 }
 
-if(empty($idprod) && empty($detail_achat)){
+if ($idprod > 0 ? !bankimportapiInEntity('product', 'product', $idprod) : empty($detail_achat)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("EmptyidLineDetails").'<br>';
 }
@@ -200,6 +200,11 @@ if($montant_ht > $montant_ttc){
 if($montant_tva >= $montant_ttc){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("TVANotHigherThanTTC").'<br>';
+}
+
+if (!empty($projectid) && !bankimportapiInEntity('projet', 'project', $projectid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("ProjectNotValid").'<br>';
 }
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,

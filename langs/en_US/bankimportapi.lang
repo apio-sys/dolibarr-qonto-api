@@ -151,6 +151,7 @@ AmountNotEqualToInvoices = The amounts paid (%s) differ from the amount of the t
 ProviderNotValid = Vendor not valid
 CustomerNotValid = Customer not valid
 InvoiceNotValid = An invoice does not belong to this third party
+ProjectNotValid = Project not valid
 HTNotHigherThanTTC = Amount (excl. VAT) > amount (incl. VAT)
 TVANotHigherThanTTC = VAT >= amount (incl. VAT)
 LoanNotValid = Loan not valid

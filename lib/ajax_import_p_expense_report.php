@@ -74,7 +74,7 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
 
-$expense_report_id = $formTab['expense_report_id'];
+$expense_report_id = (int) $formTab['expense_report_id'];
 	
 //-----------------------------------------------------------------
 //CHECK DATAS
@@ -112,7 +112,7 @@ if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
 
-if (empty($expense_report_id)){
+if (!bankimportapiInEntity('expensereport', 'expensereport', $expense_report_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("EmptyExpenseReportId").'<br>';
 }
@@ -125,11 +125,11 @@ if (!$retour['error']){
 		$retour['error']++;
 		$retour['message'] .= dol_escape_htmltag($expensereport->error).'<br>';
 	}
-}
-
-if ($expensereport->total_ttc != $montant_ttc){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("amountDoesNotFitWithExpenseReport").'<br>';
+	elseif ($expensereport->total_ttc != $montant_ttc)
+	{
+		$retour['error']++;
+		$retour['message'] .= $langs->trans("amountDoesNotFitWithExpenseReport").'<br>';
+	}
 }
 
 

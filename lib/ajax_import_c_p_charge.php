@@ -69,7 +69,7 @@ $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $ref_element = $formTab['ref_element'];
-$projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
+$projectid = (empty($conf->projet->enabled))?null:(int) $formTab['projectid'];
 $typecode = $formTab['typecode'];
 $period_end_charge = (!empty($formTab['period_end_charge']) && strlen($formTab['period_end_charge']) == 10)?convertDatePost($formTab['period_end_charge']):'';
 $releve = $formTab['releve'];
@@ -130,6 +130,11 @@ if (!validateDate($period_end_charge)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
+
+if (!empty($projectid) && !bankimportapiInEntity('projet', 'project', $projectid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("ProjectNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

@@ -151,6 +151,7 @@ AmountNotEqualToInvoices = Die gezahlten Beträge (%s) weichen vom Betrag der Tr
 ProviderNotValid = Lieferant nicht gültig
 CustomerNotValid = Kunde nicht gültig
 InvoiceNotValid = Eine Rechnung gehört nicht zu diesem Geschäftspartner
+ProjectNotValid = Projekt nicht gültig
 HTNotHigherThanTTC = Betrag (netto) > Betrag (brutto)
 TVANotHigherThanTTC = MwSt. >= Betrag (brutto)
 LoanNotValid = Darlehen nicht gültig

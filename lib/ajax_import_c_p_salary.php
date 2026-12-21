@@ -70,8 +70,8 @@ $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $ref_element = $formTab['ref_element'];
-$projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
-$fk_user = $formTab['fk_user'];
+$projectid = (empty($conf->projet->enabled))?null:(int) $formTab['projectid'];
+$fk_user = (int) $formTab['fk_user'];
 $period_start_salary = (!empty($formTab['period_start_salary']) && strlen($formTab['period_start_salary']) == 10)?convertDatePost($formTab['period_start_salary']):'';
 $period_end_salary = (!empty($formTab['period_end_salary']) && strlen($formTab['period_end_salary']) == 10)?convertDatePost($formTab['period_end_salary']):'';
 $releve = $formTab['releve'];
@@ -121,7 +121,7 @@ if (empty($ref_element)){
 	$retour['message'] .= $langs->trans("EmptyRefElement").'<br>';
 }
 
-if (empty($fk_user) || $fk_user < 1){
+if (!bankimportapiInEntity('user', 'user', $fk_user)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("UserUndefine").'<br>';
 }
@@ -136,6 +136,11 @@ if (!validateDate($period_end_salary)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
+
+if (!empty($projectid) && !bankimportapiInEntity('projet', 'project', $projectid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("ProjectNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

@@ -68,7 +68,8 @@ $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $link_type = $formTab['link_type'];
-$payment_id = $formTab['payment_id'];
+// Left empty for "no link", which has no payment
+$payment_id = empty($formTab['payment_id']) ? '' : (int) $formTab['payment_id'];
 
 
 
@@ -115,7 +116,7 @@ if (empty($link_type)){
 }
 
 
-if (empty($payment_id) && $link_type != 'no_link'){
+if ($link_type != 'no_link' && !bankimportapiPaymentAllowed($link_type, $payment_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("PaymentNotDefined").'<br>';
 }
