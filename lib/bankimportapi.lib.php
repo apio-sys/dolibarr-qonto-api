@@ -984,7 +984,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 					if ($e->getCode() == QontoApiClient::FILE_TOO_LARGE) {
 						$retour['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentTooLarge", $name, QontoApiClient::MAX_FILE_SIZE / 1048576)).'<br>';
 					} else {
-						$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($name.' : '.$e->getMessage()).'<br>';
+						$retour['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentDownloadFailed", $name, $e->getMessage())).'<br>';
 					}
 					continue;
 				}

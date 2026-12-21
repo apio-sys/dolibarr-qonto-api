@@ -150,101 +150,173 @@ class QontoApiClient
 	 * Download the file of an attachment to a temporary stream, without the API credentials
 	 *
 	 * The URL must be on a host Qonto is known to use, in https with a valid certificate, on the default port, without
-	 * credentials, redirection or private address, so that it can't lead to another site nor to a service of the
-	 * local network.
+	 * credentials nor redirection. The connection is only made to a public address, so that a wrong DNS answer can't
+	 * lead to a service of the local network, except through the proxy set in Dolibarr: it resolves the host itself,
+	 * and only the checks on the URL and on the certificate are left.
 	 *
-	 * @param  string $url URL given by getAttachment()
-	 * @return array       'stream' (read from its start, deleted when closed), 'size' in bytes and 'type' (Content-Type)
+	 * The messages of the exceptions are shown to the user: they never hold the URL, whose signature gives the file.
+	 *
+	 * @param  string $url     URL given by getAttachment()
+	 * @param  int    $maxSize Largest size accepted, in bytes
+	 * @return array           'stream' (read from its start, deleted when closed), 'size' in bytes and 'type' (Content-Type)
 	 */
-	public static function downloadFile($url)
+	public static function downloadFile($url, $maxSize = self::MAX_FILE_SIZE)
 	{
 		global $conf;
 
 		$parts = parse_url($url);
 		if (empty($parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
-			throw new QontoApiException('Address refused, only https addresses without port nor credentials are allowed');
+			throw new QontoApiException('address refused, only https addresses without port nor credentials are allowed');
 		}
+		$host = strtolower($parts['host']);
 		// Qonto does not document this host and may change it: the constant unblocks a new one without a release
 		$hosts = array_map('trim', explode(',', strtolower(getDolGlobalString('BANKIMPORTAPI_ATTACHMENT_HOSTS'))));
 		$hosts[] = self::FILE_HOST;
-		if (!in_array(strtolower($parts['host']), $hosts, true)) {
-			throw new QontoApiException('Address refused, '.$parts['host'].' is not a known Qonto host (see BANKIMPORTAPI_ATTACHMENT_HOSTS in the README of the module)');
+		if (!in_array($host, $hosts, true)) {
+			throw new QontoApiException('address refused, '.$host.' is not a known Qonto host (see BANKIMPORTAPI_ATTACHMENT_HOSTS in the README of the module)');
 		}
 
-		// A proxy resolves the host itself
-		$pinned = array();
-		if (empty($conf->global->MAIN_PROXY_USE)) {
-			$addresses = array_merge((array) gethostbynamel($parts['host']), array_column((array) @dns_get_record($parts['host'], DNS_AAAA), 'ipv6'));
-			foreach (array_filter($addresses) as $address) {
-				if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-					throw new QontoApiException('Address refused, '.$parts['host'].' is on a private network ('.$address.')');
-				}
-				$pinned[] = $address;
-			}
-			if (empty($pinned)) {
-				throw new QontoApiException('Address refused, '.$parts['host'].' can not be resolved');
-			}
-		}
-
-		$tooLarge = false;
 		$size = 0;
+		$tooLarge = false;
 		// Kept in memory up to 2 MB, then in a temporary file: nothing is written in the documents before the checks
-		$stream = fopen('php://temp', 'w+b');
-
-		$ch = curl_init($url);
-		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-		curl_setopt($ch, CURLOPT_TIMEOUT, 120);
-		self::setProxy($ch);
-		if (!empty($pinned)) {
-			// Otherwise curl would ask the DNS again, and could get another address than the ones just checked
-			curl_setopt($ch, CURLOPT_RESOLVE, array($parts['host'].':443:'.implode(',', $pinned)));
+		$stream = @fopen('php://temp', 'w+b');
+		if (!$stream) {
+			throw new QontoApiException('no temporary file can be opened on the server');
 		}
-		// Counted while reading, as the size announced by the server can be missing or wrong
-		curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($stream, &$size, &$tooLarge) {
-			$size += strlen($data);
-			if ($size > self::MAX_FILE_SIZE) {
-				$tooLarge = true;
-				return 0;
+
+		$options = array(
+			CURLOPT_FOLLOWLOCATION => false,
+			CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+			CURLOPT_SSL_VERIFYPEER => true,
+			CURLOPT_SSL_VERIFYHOST => 2,
+			CURLOPT_CONNECTTIMEOUT => 10,
+			CURLOPT_TIMEOUT => 120,
+			// The proxy variables of the environment would change who resolves the host: an empty value ignores them
+			CURLOPT_NOPROXY => '',
+			// Counted while reading, as the size announced by the server can be missing or wrong
+			CURLOPT_WRITEFUNCTION => function ($ch, $data) use ($stream, $maxSize, &$size, &$tooLarge) {
+				$size += strlen($data);
+				if ($size > $maxSize) {
+					$tooLarge = true;
+					return 0;
+				}
+				return (int) fwrite($stream, $data);
+			},
+		);
+		try {
+			if (empty($conf->global->MAIN_PROXY_USE)) {
+				$options[CURLOPT_PROXY] = '';
+				// Otherwise curl would ask the DNS again, and could get another address than the ones just checked
+				$options[CURLOPT_RESOLVE] = array($host.':443:'.implode(',', self::publicAddresses($host)));
+			} else {
+				$options += self::proxyOptions();
 			}
-			return fwrite($stream, $data);
-		});
 
-		$done = curl_exec($ch);
-		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-		$type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-		$curlError = curl_error($ch);
-
-		if ($tooLarge) {
-			throw new QontoApiException('File larger than '.self::MAX_FILE_SIZE.' bytes', self::FILE_TOO_LARGE);
-		}
-		if ($done === false || $httpCode !== 200) {
-			throw new QontoApiException($url.' : '.($done === false ? $curlError : 'HTTP '.$httpCode));
+			$ch = curl_init($url);
+			// Every option protects the download: none may be missing
+			if (!curl_setopt_array($ch, $options)) {
+				throw new QontoApiException('the options of the download can not be set');
+			}
+			$done = curl_exec($ch);
+			$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+			if ($tooLarge) {
+				throw new QontoApiException('file larger than '.$maxSize.' bytes', self::FILE_TOO_LARGE);
+			}
+			if ($done === false) {
+				throw new QontoApiException(curl_strerror(curl_errno($ch)));
+			}
+			if ($httpCode !== 200) {
+				throw new QontoApiException('HTTP '.$httpCode);
+			}
+		} catch (QontoApiException $e) {
+			fclose($stream);
+			throw $e;
 		}
 		rewind($stream);
 
-		return array('stream' => $stream, 'size' => $size, 'type' => $type);
+		return array('stream' => $stream, 'size' => $size, 'type' => (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
+	}
+
+	/**
+	 * Public addresses of a host, the only ones a download may connect to
+	 *
+	 * @param  string   $host Host name
+	 * @return string[]       At least one address
+	 */
+	private static function publicAddresses($host)
+	{
+		$found = array_filter(array_merge((array) gethostbynamel($host), array_column((array) @dns_get_record($host, DNS_AAAA), 'ipv6')));
+		if (empty($found)) {
+			throw new QontoApiException('address refused, '.$host.' can not be resolved');
+		}
+		$public = array_values(array_filter($found, array(__CLASS__, 'isPublicAddress')));
+		if (empty($public)) {
+			throw new QontoApiException('address refused, '.$host.' has no public address ('.implode(', ', $found).')');
+		}
+
+		// An older curl ignores an entry with several addresses, and would ask the DNS again
+		return version_compare(curl_version()['version'], '7.59.0', '<') ? array_slice($public, 0, 1) : $public;
+	}
+
+	/**
+	 * Tell whether an address is routed on the Internet
+	 *
+	 * FILTER_FLAG_GLOBAL_RANGE only exists since PHP 8.2, and the older flags let shared, multicast, documentation and
+	 * IPv4-mapped addresses through.
+	 *
+	 * @param  string $address IPv4 or IPv6 address
+	 * @return bool            False for any address of special use (IANA registries), and for what is not an address
+	 */
+	public static function isPublicAddress($address)
+	{
+		$bin = @inet_pton($address);
+		if ($bin === false) {
+			return false;
+		}
+		if (strlen($bin) === 4) {
+			$refused = array(
+				'0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24', '192.0.2.0/24',
+				'192.88.99.0/24', '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/3',
+			);
+		} else {
+			// Only 2000::/3 is allocated to the Internet: this leaves out loopback, local, and most forms of embedded IPv4
+			if ((ord($bin[0]) & 0xE0) !== 0x20) {
+				return false;
+			}
+			// Protocol assignments (Teredo included), documentation and 6to4, which embeds an IPv4 address
+			$refused = array('2001::/23', '2001:db8::/32', '2002::/16', '3fff::/20');
+		}
+		foreach ($refused as $range) {
+			list($network, $bits) = explode('/', $range);
+			$bytes = intdiv((int) $bits, 8);
+			$mask = 0xFF << (8 - $bits % 8) & 0xFF;
+			$networkBin = inet_pton($network);
+			if (substr($bin, 0, $bytes) === substr($networkBin, 0, $bytes) && (ord($bin[$bytes]) & $mask) === (ord($networkBin[$bytes]) & $mask)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
 	 * Same proxy setup as Dolibarr's getURLContent()
 	 *
-	 * @param  resource|CurlHandle $ch Curl handle
-	 * @return void
+	 * @return array Curl options, empty when Dolibarr has no proxy
 	 */
-	private static function setProxy($ch)
+	private static function proxyOptions()
 	{
 		global $conf;
 
+		$options = array();
 		if (!empty($conf->global->MAIN_PROXY_USE)) {
-			curl_setopt($ch, CURLOPT_PROXY, $conf->global->MAIN_PROXY_HOST.':'.$conf->global->MAIN_PROXY_PORT);
+			$options[CURLOPT_PROXY] = $conf->global->MAIN_PROXY_HOST.':'.$conf->global->MAIN_PROXY_PORT;
 			if (!empty($conf->global->MAIN_PROXY_USER)) {
-				curl_setopt($ch, CURLOPT_PROXYUSERPWD, $conf->global->MAIN_PROXY_USER.':'.$conf->global->MAIN_PROXY_PASS);
+				$options[CURLOPT_PROXYUSERPWD] = $conf->global->MAIN_PROXY_USER.':'.$conf->global->MAIN_PROXY_PASS;
 			}
 		}
+
+		return $options;
 	}
 
 	/**
@@ -280,7 +352,7 @@ class QontoApiClient
 			'Authorization: '.$this->login.':'.$this->secretKey,
 			'Accept: application/json',
 		));
-		self::setProxy($ch);
+		curl_setopt_array($ch, self::proxyOptions());
 
 		$body = curl_exec($ch);
 		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
