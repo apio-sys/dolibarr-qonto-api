@@ -33,6 +33,7 @@ if (! $res) $res=@include("../../../main.inc.php");		// For "custom" directory
 require_once __DIR__ . '/security_ajax.inc.php';
 
 dol_include_once('/fourn/class/fournisseur.facture.class.php');
+dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies', 'multicurrency'));
 
@@ -140,7 +141,7 @@ if(empty($retour['error'])){
 				$htmlList .= '</td>';
 
 				// Ref supplier
-				$htmlList .= '<td>'.dol_escape_htmltag($objp->ref_supplier, 1, 1).'</td>';
+				$htmlList .= '<td>'.bankimportapiEscape($objp->ref_supplier).'</td>';
 
 				// Date
 				if ($objp->df > 0)
@@ -175,7 +176,7 @@ if(empty($retour['error'])){
 				if (!empty($conf->multicurrency->enabled))
 				{
 					// Currency
-					$htmlList .= '<td class="center">'.dol_escape_htmltag($objp->multicurrency_code)."</td>\n";
+					$htmlList .= '<td class="center">'.bankimportapiEscape($objp->multicurrency_code)."</td>\n";
 
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
@@ -221,12 +222,12 @@ if(empty($retour['error'])){
 						$htmlList .= img_picto("Auto fill", 'rightarrow.png');
 						$htmlList .= '</button>';
 						$htmlList .= '<input type="hidden" class="remain" name="'.$nameRemain.'" value="'.$remaintopay.'">';
-						$htmlList .= '<input type="text" size="8" class="amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+						$htmlList .= '<input type="text" size="8" class="amount" name="'.$namef.'" value="'.bankimportapiEscape(GETPOST($namef)).'">';
 				}
 				else
 				{
-					$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef)).'" disabled>';
-					$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
+					$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.bankimportapiEscape(GETPOST($namef)).'" disabled>';
+					$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.bankimportapiEscape(GETPOST($namef)).'">';
 				}
 				$htmlList .= "</td>";
 
@@ -248,12 +249,12 @@ if(empty($retour['error'])){
 								$htmlList .= img_picto("Auto fill", 'rightarrow.png');
 								$htmlList .= '</button>';
 								$htmlList .= '<input type=hidden class="multicurrency_remain" name="'.$nameRemain.'" value="'.$multicurrency_remaintopay.'">';
-								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
+								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.bankimportapiEscape(GETPOST($namef, 'none', 2)).'">';
 						}
 						else
 						{
-							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'" disabled>';
-							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef, 'none', 2)).'">';
+							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.bankimportapiEscape(GETPOST($namef, 'none', 2)).'" disabled>';
+							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.bankimportapiEscape(GETPOST($namef, 'none', 2)).'">';
 						}
 					}
 					$htmlList .= "</td>";

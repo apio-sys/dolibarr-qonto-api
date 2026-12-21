@@ -298,6 +298,7 @@ class modBankImportApi extends DolibarrModules
         $r = 0;
 
 		require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
+		dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 		$sql = "SELECT b.rowid, b.label, b.courant, b.rappro, ef.bank_name_api as options_bank_name_api";
 		$sql .= " FROM ".MAIN_DB_PREFIX."bank_account as b";
@@ -328,7 +329,7 @@ class modBankImportApi extends DolibarrModules
 				$this->menu[$r++]=array(
 					'fk_menu'=>'fk_mainmenu=bank',                          // '' if this is a top menu. For left menu, use 'fk_mainmenu=xxx' or 'fk_mainmenu=xxx,fk_leftmenu=yyy' where xxx is mainmenucode and yyy is a leftmenucode
 					'type'=>'left',
-					'titre'=>'<i class="fas fa-align-justify"></i> '.dol_escape_htmltag($objp->label, 1, 1),
+					'titre'=>'<i class="fas fa-align-justify"></i> '.bankimportapiEscape($objp->label),
 					'mainmenu'=>'bank',
 					'leftmenu'=>$refMainMenu,
 					'url'=>'/bankimportapi/bankimportapiindex.php?id_bank='.$objp->rowid,

@@ -45,6 +45,7 @@ require_once DOL_DOCUMENT_ROOT.'/core/class/html.formprojet.class.php';
 require_once DOL_DOCUMENT_ROOT.'/projet/class/project.class.php';
 require_once DOL_DOCUMENT_ROOT.'/core/class/translate.class.php';
 dol_include_once('/bankimportapi/class/bankcredentials.class.php');
+dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 
 
@@ -109,7 +110,7 @@ if ($action == 'setcredentials' && $credentialsReady) {
 		// 'none': any other check could silently change the key. It is restricted to visible ASCII characters just below.
 		$apiKey = trim(GETPOST('api_key_'.$accountId, 'none', 2));
 		if ($apiKey !== '' && ($apiLogin === '' || !preg_match('/^[\x21-\x7E]{1,255}$/', $apiKey))) {
-			setEventMessages(dol_escape_htmltag($account->label).' : '.$langs->trans($apiLogin === '' ? 'ApiLoginMissing' : 'ApiKeyNotValid'), null, 'errors');
+			setEventMessages(bankimportapiEscape($account->label).' : '.$langs->trans($apiLogin === '' ? 'ApiLoginMissing' : 'ApiKeyNotValid'), null, 'errors');
 			$error++;
 			continue;
 		}
@@ -183,14 +184,14 @@ if ($action == 'edit')
 		}elseif($key == 'BANKIMPORTAPI_DEFAUT_VAT'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:20;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('DefautVAT');
 			$tempHelp = $langs->trans('HelpDefautVAT');
 			
 		}elseif($key == 'BANKIMPORTAPI_ALLOW_FILES_TRANSFERT'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('AllowFileTransfertFromQonto');
 			$tempHelp = $langs->trans('HelpAllowFileTransfertFromQonto');
 			
@@ -198,35 +199,35 @@ if ($action == 'edit')
 			// On when not set yet
 			$tempValue = (isset($conf->global->$key) && $conf->global->$key !== '')?$conf->global->$key:1;
 			$modeSelect = '';
-			$tempInput = '<input type="number" min="0" max="1" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" min="0" max="1" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('AllowCreateElements');
 			$tempHelp = $langs->trans('HelpAllowCreateElements');
 
 		}elseif($key == 'BANKIMPORTAPI_GENERATE_UNIQUE_REF'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('GenerateUniqueRef');
 			$tempHelp = $langs->trans('HelpGenerateUniqueRef');
 			
 		}elseif($key == 'BANKIMPORTAPI_PERIOD_SHOWED_DAYS'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('Period');
 			$tempHelp = $langs->trans('HowManyDaysToShow');
 
 		}elseif($key == 'BANKIMPORTAPI_HIDE_VAT_WARNING'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('HideVatWarning');
 			$tempHelp = $langs->trans('Put1ToHideVatWarning');
 
 		}elseif($key == 'BANKIMPORTAPI_DEV_MODE'){
 			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
 			$modeSelect = '';
-			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('DebugMode');
 			$tempHelp = $langs->trans('Put1InCaseOfBugToHelpDevTeam');
 			
@@ -234,7 +235,7 @@ if ($action == 'edit')
 		}else{
 			$tempValue = $conf->global->$key;
 			$modeSelect = '';
-			$tempInput = '<input name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth200':$val['css']).'" value="' . dol_escape_htmltag($tempValue, 1, 1) . '">';
+			$tempInput = '<input name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth200':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans($key);
 			$tempHelp = '';
 		}
@@ -254,7 +255,7 @@ if ($action == 'edit')
 				print $tempInput;
 			}
 		}else{
-			print dol_escape_htmltag($tempValue, 1, 1);
+			print bankimportapiEscape($tempValue);
 		}
 		print '</td></tr>';
 	}
@@ -297,8 +298,8 @@ if (!$credentialsReady) {
 		$values = $credentials->fetch($accountId);
 		// The key itself is never sent to the browser, only whether there is one
 		$hasKey = ($values && $values['key'] !== '');
-		print '<tr class="oddeven"><td>'.dol_escape_htmltag($account->label).' ('.dol_escape_htmltag($account->bank_name_api).')</td>';
-		print '<td><input type="text" class="flat minwidth200" maxlength="255" name="api_login_'.$accountId.'" value="'.dol_escape_htmltag($values ? $values['login'] : '').'"></td>';
+		print '<tr class="oddeven"><td>'.bankimportapiEscape($account->label).' ('.bankimportapiEscape($account->bank_name_api).')</td>';
+		print '<td><input type="text" class="flat minwidth200" maxlength="255" name="api_login_'.$accountId.'" value="'.bankimportapiEscape($values ? $values['login'] : '').'"></td>';
 		print '<td><input type="password" class="flat minwidth200" maxlength="255" autocomplete="new-password" name="api_key_'.$accountId.'" value="">';
 		print ' <span class="opacitymedium">'.$langs->trans($hasKey ? 'ApiKeyStored' : 'ApiKeyNotStored').'</span></td></tr>';
 	}

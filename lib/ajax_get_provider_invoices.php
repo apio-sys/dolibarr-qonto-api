@@ -33,6 +33,7 @@ if (! $res) $res=@include("../../../main.inc.php");		// For "custom" directory
 require_once __DIR__ . '/security_ajax.inc.php';
 
 dol_include_once('/fourn/class/fournisseur.facture.class.php');
+dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies'));
 
@@ -92,7 +93,7 @@ if(empty($retour['error'])){
 				$objp = $db->fetch_object($resql);
 
 				$htmlList .= '<option value="'.$objp->facid.'">';
-				$htmlList .= dol_escape_htmltag($objp->ref, 1, 1);
+				$htmlList .= bankimportapiEscape($objp->ref);
 				$htmlList .= ' | '.price($objp->total_ttc, 0, $langs, 0, -1, -1, $conf->currency);
 				$htmlList .= ' ('.dol_print_date($db->jdate($objp->df), 'day').')';
 				$htmlList .= '</option>';

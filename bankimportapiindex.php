@@ -154,11 +154,11 @@ llxHeader('', 'BANK API', 'bank');
 dol_fiche_head();
 
 if($conf->global->BANKIMPORTAPI_DEV_MODE > 0){
-	print 'DEBUG ACTIVE : '.dol_escape_htmltag($conf->global->BANKIMPORTAPI_DEV_MODE);
+	print 'DEBUG ACTIVE : '.bankimportapiEscape($conf->global->BANKIMPORTAPI_DEV_MODE);
 }
 
 if($conf->global->BANKIMPORTAPI_DEV_MODE == 1){
-	print '<pre>'.dol_escape_htmltag(print_r($bankApiObject->getDebugInfo(), true)).'</pre>';exit();
+	print '<pre>'.bankimportapiEscape(print_r($bankApiObject->getDebugInfo(), true)).'</pre>';exit();
 }
 
 
@@ -187,21 +187,21 @@ $createAllowed = bankimportapiCreateAllowed();
 			<?php 
 			if(!empty($bankApiObject->bankLabel)){
 				print '<td class="valignmiddle">';
-					print '<div class="titre">'.$langs->trans("Bank").' : '.dol_escape_htmltag($bankApiObject->bankLabel, 1, 1).'</div>';
+					print '<div class="titre">'.$langs->trans("Bank").' : '.bankimportapiEscape($bankApiObject->bankLabel).'</div>';
 				print '</td>';
 			}
 
 			if(!empty($bankApiObject->balance)){
 				print '<td class="valignmiddle">';
-					print '<div class="titre">'.$langs->trans("Balance").' : '.dol_escape_htmltag($bankApiObject->balance).'</div>';
+					print '<div class="titre">'.$langs->trans("Balance").' : '.bankimportapiEscape($bankApiObject->balance).'</div>';
 				print '</td>';
 			}
 
 
 			if(!empty($bankApiObject->totalCredit)){
 				print '<td class="valignmiddle">';
-					print '<div class="titre">'.$langs->trans("Credit").' : '.dol_escape_htmltag($bankApiObject->totalCredit).'</div>';
-					print '<div class="titre">'.$langs->trans("Debit").' : '.dol_escape_htmltag($bankApiObject->totalDebit).'</div>';
+					print '<div class="titre">'.$langs->trans("Credit").' : '.bankimportapiEscape($bankApiObject->totalCredit).'</div>';
+					print '<div class="titre">'.$langs->trans("Debit").' : '.bankimportapiEscape($bankApiObject->totalDebit).'</div>';
 				print '</td>';
 			}
 			
@@ -225,7 +225,7 @@ if(empty($bankApiObject->transaction)){
 	
 	if(	$bankApiObject->error ){
 		
-		print dol_escape_htmltag($bankApiObject->errorMsg);
+		print bankimportapiEscape($bankApiObject->errorMsg);
 		print '<br>';
 		print '<br>';
 	}else{
@@ -293,34 +293,34 @@ if(empty($bankApiObject->transaction)){
 					if ($isImported) print '<tr style="color:LightGray;" class="oddeven bankline imported">';
 					else print '<tr class="oddeven bankline">';
 					
-					// Bold tags and line breaks are kept (1, 1): the dialogs read these values back and must get them unchanged
-					print'<input type="hidden" name="transaction_id" value="'.dol_escape_htmltag($val['transaction_id'], 1, 1).'">';
-					print'<input type="hidden" name="label" value="'.dol_escape_htmltag($val['label'], 1, 1).'">';
-					print'<input type="hidden" name="reference" value="'.dol_escape_htmltag($val['reference'], 1, 1).'">';
+					// bankimportapiEscape(): the dialogs read these values back and must post them unchanged, entities included
+					print'<input type="hidden" name="transaction_id" value="'.bankimportapiEscape($val['transaction_id']).'">';
+					print'<input type="hidden" name="label" value="'.bankimportapiEscape($val['label']).'">';
+					print'<input type="hidden" name="reference" value="'.bankimportapiEscape($val['reference']).'">';
 					print'<input type="hidden" name="dateEmittedFormated" value="'.$dateEmittedFormated.'">';
 					print'<input type="hidden" name="dateSettledFormated" value="'.$dateSettledFormated.'">';
-					print'<input type="hidden" name="amount" value="'.dol_escape_htmltag($val['amount'], 1, 1).'">';
-					print'<input type="hidden" name="operation_type" value="'.dol_escape_htmltag($val['operation_type'], 1, 1).'">';
-					print'<input type="hidden" name="mode_reglement_id" value="'.dol_escape_htmltag($val['mode_reglement_id'], 1, 1).'">';
-					print'<input type="hidden" name="currency" value="'.dol_escape_htmltag($val['currency'], 1, 1).'">';
-					print'<input type="hidden" name="vat_amount" value="'.dol_escape_htmltag($val['vat_amount'], 1, 1).'">';
-					print'<input type="hidden" name="nom_releve" value="'.dol_escape_htmltag($nom_releve, 1, 1).'">';
-					print'<input type="hidden" name="side" value="'.dol_escape_htmltag($val['side'], 1, 1).'">';
-					print'<input type="hidden" name="note" value="'.dol_escape_htmltag($val['note'], 1, 1).'">';
+					print'<input type="hidden" name="amount" value="'.bankimportapiEscape($val['amount']).'">';
+					print'<input type="hidden" name="operation_type" value="'.bankimportapiEscape($val['operation_type']).'">';
+					print'<input type="hidden" name="mode_reglement_id" value="'.bankimportapiEscape($val['mode_reglement_id']).'">';
+					print'<input type="hidden" name="currency" value="'.bankimportapiEscape($val['currency']).'">';
+					print'<input type="hidden" name="vat_amount" value="'.bankimportapiEscape($val['vat_amount']).'">';
+					print'<input type="hidden" name="nom_releve" value="'.bankimportapiEscape($nom_releve).'">';
+					print'<input type="hidden" name="side" value="'.bankimportapiEscape($val['side']).'">';
+					print'<input type="hidden" name="note" value="'.bankimportapiEscape($val['note']).'">';
 					
 					print'<td class="label_attachements">';
 					
-						print dol_escape_htmltag($val['label'], 1, 1);
+						print bankimportapiEscape($val['label']);
 						
 						if(!empty($val['attachment_ids'])){
 							foreach($val['attachment_ids'] as $v){
-								print '<i style="margin-left:5px;cursor: pointer;" value="'.dol_escape_htmltag($v).'" class="fas fa-paperclip"></i>';
+								print '<i style="margin-left:5px;cursor: pointer;" value="'.bankimportapiEscape($v).'" class="fas fa-paperclip"></i>';
 							}
 						}
 
 						if(empty($conf->global->BANKIMPORTAPI_HIDE_VAT_WARNING)){
 							if(!is_null($val['vat_amount'])){
-								print '<i title="'.$langs->trans('VATAmount').' : '.dol_escape_htmltag($val['vat_amount']).'" style="margin-left:5px;color:green;" class="fa fa-check-circle"></i>';
+								print '<i title="'.$langs->trans('VATAmount').' : '.bankimportapiEscape($val['vat_amount']).'" style="margin-left:5px;color:green;" class="fa fa-check-circle"></i>';
 							}else{
 								print '<i title="'.$langs->trans('NoVatInQonto').'" style="margin-left:5px;color:red;" class="fas fa-exclamation-triangle"></i>';
 							}
@@ -331,17 +331,17 @@ if(empty($bankApiObject->transaction)){
 					
 					print'<td>';
 					
-						print dol_escape_htmltag($val['reference'], 1, 1);
+						print bankimportapiEscape($val['reference']);
 					
 					print'</td>';
 					
 					print'<td>'.dol_print_date($settledAt,'%d/%m/%Y').'</td>';
 					
 					if($val['side'] == 'credit'){
-						print'<td><strong>+ '.dol_escape_htmltag($val['amount']).' '.dol_escape_htmltag($val['currency']).'</strong></td>';
+						print'<td><strong>+ '.bankimportapiEscape($val['amount']).' '.bankimportapiEscape($val['currency']).'</strong></td>';
 					} 
 					else{
-						print'<td>- '.dol_escape_htmltag($val['amount']).' '.dol_escape_htmltag($val['currency']).'</td>';
+						print'<td>- '.bankimportapiEscape($val['amount']).' '.bankimportapiEscape($val['currency']).'</td>';
 					}
 					
 					
