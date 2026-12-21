@@ -77,7 +77,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 				
 				$resql = $db->query($sql);
 				
-				$nums = $db->num_rows($resq);
+				$nums = $db->num_rows($resql);
 				
 				print '<select class="flat" name="expense_report_id">';
 				print '<option value="">&nbsp;</option>';
@@ -86,7 +86,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 				while ($i < $nums)
 				{
 					
-					$obj = $db->fetch_object($resq);
+					$obj = $db->fetch_object($resql);
 					if (empty($obj)) break;		// Should not happen
 					
 					print '<option value="'.$obj->rowid.'">'.bankimportapiEscape($obj->ref).' - '.bankimportapiEscape($obj->login).' ('.$langs->trans("Amount").' : '.price($obj->total_ttc).')</option>';
