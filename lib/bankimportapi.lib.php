@@ -858,7 +858,60 @@ function bankimportapiVatRate($amountExcl, $vatAmount, $rates = null)
 }
 
 
-//Transfert Qonto Files to Dolibarr
+/**
+ * Name of a stored attachment, from its URL and its type
+ *
+ * The name is the one of the URL, cleaned as the core does. The files are limited to the formats of a receipt, since
+ * Dolibarr serves the documents to the browser: PDF, PNG and JPEG are the ones Qonto documents for its attachments,
+ * and GIF is as harmless.
+ *
+ * @param  string $url  URL of the file
+ * @param  string $type Content-Type of the file, null before the download, when only the extension can be checked
+ * @return string       File name, empty when the extension or the type is refused, or when they don't match
+ */
+function bankimportapiAttachmentName($url, $type = null)
+{
+	$types = array(
+		'pdf' => array('application/pdf'),
+		'png' => array('image/png'),
+		'jpg' => array('image/jpeg', 'image/jpg'),
+		'jpeg' => array('image/jpeg', 'image/jpg'),
+		'gif' => array('image/gif'),
+	);
+
+	$info = pathinfo(dol_basename(strtok($url, '?')));
+	$extension = isset($info['extension']) ? strtolower($info['extension']) : '';
+	if ($extension !== '' && !isset($types[$extension])) {
+		return '';
+	}
+	if ($type !== null) {
+		$type = strtolower(trim(strtok($type, ';')));
+		if ($extension === '') {
+			// Without an extension, the file would have no type at all once in the documents
+			$names = array('application/pdf' => 'pdf', 'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/jpg' => 'jpg', 'image/gif' => 'gif');
+			$extension = isset($names[$type]) ? $names[$type] : '';
+		}
+		if ($extension === '' || !in_array($type, $types[$extension])) {
+			return '';
+		}
+	}
+
+	// We apply dol_string_nohtmltag also to clean file names (this remove duplicate spaces) because
+	// this function is also applied when we make try to download file (by the GETPOST(filename, 'alphanohtml') call).
+	return dol_string_nohtmltag(dol_sanitizeFileName($info['filename'].($extension !== '' ? '.'.$extension : '')));
+}
+
+
+/**
+ * Transfert Qonto Files to Dolibarr
+ *
+ * A file that is refused or can't be downloaded does not stop the others.
+ *
+ * @param  int          $bankId               Dolibarr bank account id
+ * @param  CommonObject $object               Element that receives the files
+ * @param  string[]     $listOfIdsAttachement Qonto attachment ids
+ * @return array|string                       Path of the last file, or 'error' count and 'message' (HTML)
+ */
 function transferFiles($bankId,$object,$listOfIdsAttachement){
 	global $db,$conf, $langs;
 
@@ -875,11 +928,14 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 		$result = $bankobject->getFile($bankId,$v);
 
 		if (filter_var($result, FILTER_VALIDATE_URL) != FALSE) {
-			$listOfLinks[] = $result;
+			$listOfLinks[] = array('url' => $result, 'type' => $bankobject->fileContentType);
+		}else{
+			$retour['error']++;
+			$retour['message'] .= dol_escape_htmltag($v.' : '.($bankobject->errorMsg !== '' ? $bankobject->errorMsg : 'Attachment URL not available')).'<br>';
 		}
 	}
 
-	if (is_array($listOfLinks) && !empty($listOfLinks) && is_object($object))
+	if (!empty($listOfLinks) && is_object($object))
 	{
 		
 		dol_include_once('/core/lib/files.lib.php');
@@ -909,68 +965,58 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 		}
 
 		dol_syslog('dolimportAPI_add_file_process upload_dir='.$upload_dir, LOG_DEBUG);
-		
-		if(empty($retour['error'])){
-			foreach($listOfLinks as $key=>$val){
-				
-				//Check if the file exist
-				if (@fopen($val, 'r')){
-					
-					if (dol_mkdir($upload_dir) >= 0)
-					{
-						$nbok = 0;
 
-						// Define $destfull (path to file including filename) and $destfile (only filename)
-						$destfile=dol_basename($val);
-						$destfile=strtok($destfile,'?');
-						
-						$destfull=$upload_dir . "/" . $destfile;
+		if (dol_mkdir($upload_dir) < 0) {
+			$retour['error']++;
+			$retour['message'] .= 'Error using function dol_mkdir with parameter: '.dol_escape_htmltag($upload_dir);
+			return $retour;
+		}
 
-						// dol_sanitizeFileName the file name and lowercase extension
-						$info = pathinfo($destfull);
-						$destfull = $info['dirname'].'/'.dol_sanitizeFileName($info['filename'].($info['extension']!='' ? ('.'.strtolower($info['extension'])) : ''));
-						$info = pathinfo($destfile);
-
-						$destfile = dol_sanitizeFileName($info['filename'].($info['extension']!='' ? ('.'.strtolower($info['extension'])) : ''));
-
-						// We apply dol_string_nohtmltag also to clean file names (this remove duplicate spaces) because
-						// this function is also applied when we make try to download file (by the GETPOST(filename, 'alphanohtml') call).
-						$destfile = dol_string_nohtmltag($destfile);
-						$destfull = dol_string_nohtmltag($destfull);
-
-						$resupload = file_put_contents( $destfull,file_get_contents($val));
-
-						if($resupload){
-							$nbok++;
-
-						}else{
-							$retour['error']++;
-							$retour['message'] .= $langs->trans("ErrorFileNotUploaded").'<br>';
-							return $retour;
-						}
-
-					}else{
-						$retour['error']++;
-						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.dol_escape_htmltag($upload_dir);
-						return $retour;
-
-					}
-
-				}else{
-					$errArray = error_get_last();
-					$errString = implode(' - ',$errArray);
-
+		foreach($listOfLinks as $link){
+			// Checked before the download too, which a refused extension does not need
+			$name = bankimportapiAttachmentName($link['url']);
+			$file = null;
+			if ($name !== '') {
+				try {
+					$file = QontoApiClient::downloadFile($link['url']);
+				} catch (QontoApiException $e) {
 					$retour['error']++;
-					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($errString);
-					return $retour;
-
+					if ($e->getCode() == QontoApiClient::FILE_TOO_LARGE) {
+						$retour['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentTooLarge", $name, QontoApiClient::MAX_FILE_SIZE / 1048576)).'<br>';
+					} else {
+						$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($name.' : '.$e->getMessage()).'<br>';
+					}
+					continue;
 				}
+				// A storage server gives a generic type to a file stored without one: Qonto knows the real one
+				$generic = in_array(strtolower($file['type']), array('', 'application/octet-stream', 'binary/octet-stream'));
+				$name = bankimportapiAttachmentName($link['url'], $generic ? $link['type'] : $file['type']);
+			}
+			if ($name === '') {
+				$retour['error']++;
+				$retour['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentTypeRefused", dol_basename(strtok($link['url'], '?')))).'<br>';
+				continue;
+			}
+
+			$destfull = $upload_dir.'/'.$name;
+			$handle = $file['size'] > 0 ? @fopen($destfull, 'wb') : false;
+			$written = $handle ? stream_copy_to_stream($file['stream'], $handle) : 0;
+			if ($handle) {
+				fclose($handle);
+			}
+			fclose($file['stream']);
+			if ($written !== $file['size'] || $written === 0) {
+				// A truncated receipt would look like a good one
+				if ($handle) {
+					unlink($destfull);
+				}
+				$retour['error']++;
+				$retour['message'] .= dol_escape_htmltag($name).' : '.$langs->trans("ErrorFileNotUploaded").'<br>';
 			}
 		}
-	}else{
+	}elseif(!$retour['error']){
 		$retour['error']++;
 		$retour['message'] .= 'Empty object or list of url<br>';
-		return $retour;
 	}
 	
 	if($retour['error']){

@@ -165,3 +165,5 @@ amountDoesNotFitWithExpenseReport = The amount does not match the expense report
 TransactionAlreadyImported = This transaction is already imported on this bank account: nothing was created. Reload the page to see it.
 AttachmentsNotCopied = The import is done, but some Qonto attachments could not be copied:
 AttachmentNotOfTransaction = %s: Qonto does not list this attachment for the transaction
+AttachmentTypeRefused = %s: refused, only PDF, PNG, JPEG and GIF files are copied
+AttachmentTooLarge = %s: refused, the file is larger than %s MB

@@ -165,3 +165,5 @@ amountDoesNotFitWithExpenseReport = Le montant ne correspond pas à la note de f
 TransactionAlreadyImported = Cette transaction est déjà importée sur ce compte bancaire : rien n'a été créé. Rechargez la page pour la voir.
 AttachmentsNotCopied = L'import est fait, mais des pièces jointes Qonto n'ont pas pu être copiées :
 AttachmentNotOfTransaction = %s : Qonto n'indique pas cette pièce jointe pour la transaction
+AttachmentTypeRefused = %s : refusée, seuls les fichiers PDF, PNG, JPEG et GIF sont copiés
+AttachmentTooLarge = %s : refusée, le fichier dépasse %s Mo

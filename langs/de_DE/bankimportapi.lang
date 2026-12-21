@@ -165,3 +165,5 @@ amountDoesNotFitWithExpenseReport = Der Betrag entspricht nicht der Spesenabrech
 TransactionAlreadyImported = Diese Transaktion ist auf diesem Bankkonto bereits importiert: es wurde nichts erstellt. Laden Sie die Seite neu, um sie zu sehen.
 AttachmentsNotCopied = Der Import ist erfolgt, aber einige Qonto-Anhänge konnten nicht kopiert werden:
 AttachmentNotOfTransaction = %s: Qonto führt diesen Anhang nicht bei der Transaktion auf
+AttachmentTypeRefused = %s: abgelehnt, nur PDF-, PNG-, JPEG- und GIF-Dateien werden kopiert
+AttachmentTooLarge = %s: abgelehnt, die Datei ist größer als %s MB
