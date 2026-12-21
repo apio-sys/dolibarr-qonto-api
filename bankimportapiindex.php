@@ -37,13 +37,16 @@ require_once __DIR__ . '/class/bankapi.class.php';
 error_reporting(E_ERROR | E_PARSE);
 
 
-$bankId = GETPOST("id_bank", 'int');
+$bankId = (int) GETPOST("id_bank", 'int');
 $action	= GETPOST('action', 'aZ09');
 $transaction_id = GETPOST('transaction_id');
 
 if(empty($bankId))accessforbidden('ID bank not defined');
 
 if(!$user->rights->bankimportapi->mybankimports->read) accessforbidden();
+
+// Before the actions too. An account without bank API is not refused here: getBankDatas() says what to set on it.
+if (!bankimportapiBankAccountAllowed($bankId)) accessforbidden();
 
 // Load translation files required by the page
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", "bills", "banks", "compta", "companies", "donations"));
