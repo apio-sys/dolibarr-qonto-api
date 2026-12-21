@@ -161,7 +161,7 @@ function bankimportapiThirdpartyAllowed($socid)
  */
 function bankimportapiInvoicesAllowed($table, $ids, $socid)
 {
-	global $db, $conf;
+	global $db;
 
 	// The ids come from field names ("amount_12"): PHP only turns the keys that are whole numbers into integers
 	if (empty($ids) || count(array_filter($ids, 'is_int')) != count($ids)) {
@@ -170,7 +170,7 @@ function bankimportapiInvoicesAllowed($table, $ids, $socid)
 
 	$sql = "SELECT COUNT(*) as nb FROM ".MAIN_DB_PREFIX.$table;
 	$sql .= " WHERE rowid IN (".implode(',', $ids).") AND (fk_soc = ".((int) $socid);
-	if ($table == 'facture' && !empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES)) {
+	if ($table == 'facture' && getDolGlobalString('FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES')) {
 		// With this setting of the core, a customer also pays the invoices of its subsidiaries
 		$sql .= " OR fk_soc IN (SELECT rowid FROM ".MAIN_DB_PREFIX."societe WHERE parent = ".((int) $socid).")";
 	}
@@ -189,8 +189,9 @@ function bankimportapiInvoicesAllowed($table, $ids, $socid)
  * Whether the user may link a transaction to an existing payment: it is in the entity, and for the payment of
  * invoices, the user may see their third parties
  *
- * With FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES, the core lets the user pay the invoices of the subsidiaries of a
- * third party from its own ones: seeing the parent company is then enough, or that payment could not be linked.
+ * With FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES, "pay invoices" of a customer accepts the invoices of its
+ * subsidiaries: seeing the parent company is then enough, or that payment could not be linked. Vendor invoices are
+ * only paid for their own third party, whatever this setting.
  *
  * @param  string $linkType  Type of link of the "link" dialog
  * @param  int    $paymentId Id of the payment, or of the VAT for the type 'tva'
@@ -198,7 +199,7 @@ function bankimportapiInvoicesAllowed($table, $ids, $socid)
  */
 function bankimportapiPaymentAllowed($linkType, $paymentId)
 {
-	global $db, $conf;
+	global $db;
 
 	// Table of the payment, then the table that holds its entity and the column leading to it when it has none
 	$sources = array(
@@ -235,7 +236,7 @@ function bankimportapiPaymentAllowed($linkType, $paymentId)
 	if ($linkType == 'payment') {
 		$sql = "SELECT DISTINCT f.fk_soc, s.parent FROM ".MAIN_DB_PREFIX."paiement_facture as pf INNER JOIN ".MAIN_DB_PREFIX."facture as f ON f.rowid = pf.fk_facture INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = f.fk_soc WHERE pf.fk_paiement = ".((int) $paymentId);
 	} elseif ($linkType == 'payment_supplier') {
-		$sql = "SELECT DISTINCT f.fk_soc, s.parent FROM ".MAIN_DB_PREFIX."paiementfourn_facturefourn as pf INNER JOIN ".MAIN_DB_PREFIX."facture_fourn as f ON f.rowid = pf.fk_facturefourn INNER JOIN ".MAIN_DB_PREFIX."societe as s ON s.rowid = f.fk_soc WHERE pf.fk_paiementfourn = ".((int) $paymentId);
+		$sql = "SELECT DISTINCT f.fk_soc FROM ".MAIN_DB_PREFIX."paiementfourn_facturefourn as pf INNER JOIN ".MAIN_DB_PREFIX."facture_fourn as f ON f.rowid = pf.fk_facturefourn WHERE pf.fk_paiementfourn = ".((int) $paymentId);
 	} else {
 		return true;
 	}
@@ -244,7 +245,7 @@ function bankimportapiPaymentAllowed($linkType, $paymentId)
 		dol_syslog(__FUNCTION__.' SQL error: '.$db->lasterror(), LOG_ERR);
 		return false;
 	}
-	$subsidiaries = !empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES);
+	$subsidiaries = $linkType == 'payment' && getDolGlobalString('FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES');
 	while ($obj = $db->fetch_object($resql)) {
 		if (!bankimportapiThirdpartyAllowed($obj->fk_soc) && !($subsidiaries && bankimportapiThirdpartyAllowed($obj->parent))) {
 			return false;
