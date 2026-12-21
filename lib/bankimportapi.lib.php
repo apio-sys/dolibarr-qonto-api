@@ -745,13 +745,18 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 		$listed = bankimportapiListedAttachments($bankId, $transactionLine);
 		$message = $listed['message'];
 		if (!empty($listed['ids'])) {
-			$elements = is_array($object) ? $object : array($object);
-			foreach ($elements as $element) {
+			$elements = array();
+			foreach (is_array($object) ? $object : array($object) as $element) {
+				$label = empty($element->ref) ? $element->id : $element->ref;
 				// Fetched again because an endpoint may change the object for its answer, and the copy builds the
 				// directory from its ref
-				$element->fetch($element->id);
+				if ($element->fetch($element->id) > 0) {
+					$elements[] = $element;
+				} else {
+					$message .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentsElementUnreadable", $label)).'<br>';
+				}
 			}
-			$res = transferFiles($bankId, $elements, $listed['ids']);
+			$res = empty($elements) ? array() : transferFiles($bankId, $elements, $listed['ids']);
 			if (!empty($res['error'])) {
 				$message .= $res['message'];
 			}

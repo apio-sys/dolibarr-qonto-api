@@ -253,9 +253,9 @@ if (!$retour['error'])
 		$invoices = array();
 		foreach ($tab as $key => $val) {
 			$invoice = new FactureFournisseur($db);
-			if ($invoice->fetch($key) > 0) {
-				$invoices[] = $invoice;
-			}
+			// Read by the copy, which reports the ones it can't read
+			$invoice->id = (int) $key;
+			$invoices[] = $invoice;
 		}
 		$retour = bankimportapiCopyAttachments($retour, $bankId, $invoices, $transactionLine);
 	}

@@ -168,6 +168,7 @@ AttachmentNotOfTransaction = %s: Qonto führt diesen Anhang nicht bei der Transa
 AttachmentsLookupFailed = Die Transaktion konnte in Qonto nicht gelesen werden, ihre Anhänge sind daher nicht bekannt, siehe Dolibarr-Protokolle
 AttachmentsLookupTruncated = Qonto hat an diesem Datum zu viele Transaktionen, um diese zu finden, ihre Anhänge sind daher nicht bekannt
 AttachmentsTransactionNotFound = Qonto liefert diese Transaktion für dieses Bankkonto nicht
+AttachmentsElementUnreadable = nach %s wurde nichts kopiert, da es in Dolibarr nicht gelesen werden konnte
 AttachmentsCopyInterrupted = unerwarteter Fehler, siehe Dolibarr-Protokolle
 AttachmentTypeRefused = %s: abgelehnt, kein Beleg eines zulässigen Typs (PDF, PNG, JPEG oder GIF)
 AttachmentTooLarge = %s: abgelehnt, die Datei ist größer als %s MB

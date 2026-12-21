@@ -168,6 +168,7 @@ AttachmentNotOfTransaction = %s : Qonto n'indique pas cette pièce jointe pour l
 AttachmentsLookupFailed = la transaction n'a pas pu être lue dans Qonto, ses pièces jointes ne sont donc pas connues, voir les journaux de Dolibarr
 AttachmentsLookupTruncated = Qonto a trop de transactions à cette date pour retrouver celle-ci, ses pièces jointes ne sont donc pas connues
 AttachmentsTransactionNotFound = Qonto ne renvoie pas cette transaction sur ce compte bancaire
+AttachmentsElementUnreadable = rien n'a été copié vers %s, qui n'a pas pu être lu dans Dolibarr
 AttachmentsCopyInterrupted = erreur inattendue, voir les journaux de Dolibarr
 AttachmentTypeRefused = %s : refusée, ce n'est pas un justificatif d'un type accepté (PDF, PNG, JPEG ou GIF)
 AttachmentTooLarge = %s : refusée, le fichier dépasse %s Mo
