@@ -79,7 +79,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 					$obj = $db->fetch_object($resq2);
 					if (empty($obj)) break;		// Should not happen
 					
-					print '<option value="'.$obj->rowid.'">'.$obj->label.'</option>';
+					print '<option value="'.$obj->rowid.'">'.dol_escape_htmltag($obj->label, 1, 1).'</option>';
 					
 				}
 				print '</select>';

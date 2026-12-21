@@ -191,7 +191,7 @@ $( ".button_c_p_creditnote" ).click(function() {
 	
 	//remise à zero
 	$(idOfDialog).find('select[name="mode_reglement_creditnote_id"] option[value=""]').prop('selected', true);
-	$(idOfDialog).find('select[name="projectid"] option[value="<?php print $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT; ?>"]').prop('selected', true);
+	$(idOfDialog).find('select[name="projectid"] option[value="<?php print ((int) $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT) ?: ''; ?>"]').prop('selected', true);
 	
 	var textOfSelect = $(idOfDialog).find('select[name="projectid"]  option:selected').text();
 	$('#select2-projectid-container').text(textOfSelect);

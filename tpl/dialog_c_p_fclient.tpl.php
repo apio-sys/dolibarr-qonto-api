@@ -206,7 +206,7 @@ $( ".button_c_p_fclient" ).click(function() {
 	
 	//remise à zero
 	$(idOfDialog).find('select[name="mode_reglement_id"] option[value=""]').prop('selected', true);
-	$(idOfDialog).find('select[name="projectid"] option[value="<?php print $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT; ?>"]').prop('selected', true);
+	$(idOfDialog).find('select[name="projectid"] option[value="<?php print ((int) $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT) ?: ''; ?>"]').prop('selected', true);
 	
 	$('#socid_fclient').find('option[value="-1"]').prop('selected', true);
 	$('#select2-socid-container').text('');

@@ -169,7 +169,7 @@ $( ".button_c_p_charge" ).click(function() {
 	
 	$(idOfDialog).find('input[name="ref_element"]').val(currentTransactionLine['label']+' '+optionalRef);
 	
-	$(idOfDialog).find('select[name="projectid"] option[value="<?php print $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT; ?>"]').prop('selected', true);
+	$(idOfDialog).find('select[name="projectid"] option[value="<?php print ((int) $conf->global->BANKIMPORTAPI_ID_PROJET_DEFAUT) ?: ''; ?>"]').prop('selected', true);
 	
 	$('#typecode').find('option[value="0"]').prop('selected', true);
 	$('#select2-typecode-container').text('');
