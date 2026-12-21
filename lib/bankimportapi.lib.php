@@ -895,14 +895,15 @@ function bankimportapiMediaType($contentType)
  *
  * @param  string      $url   URL of the file
  * @param  string|null $type  Media type of the file, null before the download, when only the extension can be checked
- * @param  string      $start First bytes of the file, at least 8 unless it is shorter
+ * @param  string      $start First bytes of the file, 1024 unless it is shorter: PDF readers look for the header there
  * @return string             File name, empty when the extension, the type or the content is refused, or when they don't match
  */
 function bankimportapiAttachmentName($url, $type = null, $start = '')
 {
-	// Extension => media types, and how the content starts
+	// Extension => media types, and how the content starts. The PDF readers accept other bytes before the header, which
+	// some producers write: refusing them would leave out valid receipts
 	$formats = array(
-		'pdf' => array(array('application/pdf'), '/^%PDF-/'),
+		'pdf' => array(array('application/pdf'), '/%PDF-/'),
 		'png' => array(array('image/png'), '/^\x89PNG\r\n\x1A\n/'),
 		'jpg' => array(array('image/jpeg', 'image/jpg'), '/^\xFF\xD8\xFF/'),
 		'jpeg' => array(array('image/jpeg', 'image/jpg'), '/^\xFF\xD8\xFF/'),
@@ -1095,7 +1096,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 		if (in_array($type, array('', 'application/octet-stream', 'binary/octet-stream'), true)) {
 			$type = bankimportapiMediaType($bankobject->fileContentType);
 		}
-		$name = bankimportapiAttachmentName($url, $type, (string) fread($file['stream'], 8));
+		$name = bankimportapiAttachmentName($url, $type, (string) fread($file['stream'], 1024));
 		if ($name === '') {
 			$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
 		} else {
