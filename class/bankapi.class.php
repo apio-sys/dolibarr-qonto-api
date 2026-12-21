@@ -184,47 +184,41 @@ class bankApi extends CommonObject
 	 */
 	private function getQontoDatas()
 	{
-		$qonto = new QontoApiClient($this->idBankApi, $this->keyBankApi);
+		global $langs;
 
-		
+		// Required even when the organisation has a single account: nothing else tells that the API key is the one of
+		// another organisation, whose transactions would be imported into this bank account
+		if(empty($this->iban)){
+			$this->error = 1;
+			$this->errorMsg = $langs->transnoentitiesnoconv('BankApiIbanNotSet');
+			return $this;
+		}
+
+		$qonto = new QontoApiClient($this->idBankApi, $this->keyBankApi);
 
 		try {
 			$organization = $qonto->getOrganization();
 
-			
-
-			//If more than one account, we find accound by iban
-			if(count($organization->bank_accounts) > 0){
-
-				//If iban not defined, send error
-				if(empty($this->iban)){
-					$this->error = 1;
-					$this->errorMsg = "please, define iban of account in Dolibarr so we can find the account on Qonto";
-					return $this;
-				}
-
-				foreach ($organization->bank_accounts as $key => $account) {
-
-					$ibanTemp = str_replace(' ', '', $account->iban);
-
-					if($ibanTemp == $this->iban){
-						$qontoAccountIndex = $key;
-						break;
-					}
-				}
-
-				//If iban not found in Qonto send error
-				if(!is_integer($qontoAccountIndex)){
-					$this->error = 1;
-					$this->errorMsg = 'IBAN '.$this->iban.' of this bank account was not found in Qonto, please check the IBAN of the Dolibarr bank account';
-					return $this;
-				}
-
-			}else{
-				$qontoAccountIndex = 0;
+			if(empty($organization->bank_accounts)){
+				$this->error = 1;
+				$this->errorMsg = $langs->transnoentitiesnoconv('BankApiNoQontoAccount');
+				return $this;
 			}
 
-			
+			$qontoAccountIndex = null;
+			foreach ($organization->bank_accounts as $key => $account) {
+				if(str_replace(' ', '', $account->iban) == $this->iban){
+					$qontoAccountIndex = $key;
+					break;
+				}
+			}
+
+			if($qontoAccountIndex === null){
+				$this->error = 1;
+				$this->errorMsg = $langs->transnoentitiesnoconv('BankApiIbanNotFound', $this->iban);
+				return $this;
+			}
+
 			// All pages, not only the first one: Qonto sends 100 transactions per page at most, so the oldest
 			// transactions of a busy period were missing, and so were their amounts in the totals.
 			// Newest first, as shown before, so that a truncated list keeps the most recent transactions.
