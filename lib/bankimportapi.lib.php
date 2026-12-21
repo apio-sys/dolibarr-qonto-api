@@ -792,7 +792,9 @@ function bankimportapiListedAttachments($bankId, $transactionLine)
 	$id = $transactionLine['transaction_id'];
 	$message = '';
 	if (!empty($bankobject->error)) {
-		$message = $langs->transnoentitiesnoconv("AttachmentsLookupFailed", $bankobject->errorMsg);
+		// The answer of the API is not made for the user, and may hold an address
+		dol_syslog(__FUNCTION__.' '.$bankobject->errorMsg, LOG_ERR);
+		$message = $langs->transnoentitiesnoconv("AttachmentsLookupFailed");
 	} elseif (!isset($bankobject->transaction[$id])) {
 		$message = $langs->transnoentitiesnoconv($bankobject->transactionsTruncated ? "AttachmentsLookupTruncated" : "AttachmentsTransactionNotFound");
 	}
@@ -1073,7 +1075,8 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 			// The URL expires: it is asked just before the download, which can be long for the files before this one
 			$url = $bankobject->getFile($bankId, $id);
 			if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-				$refuse($id.' : '.($bankobject->errorMsg !== '' ? $bankobject->errorMsg : 'Attachment URL not available'));
+				dol_syslog(__FUNCTION__.' '.$id.' no address: '.$bankobject->errorMsg, LOG_ERR);
+				$refuse($langs->transnoentitiesnoconv("AttachmentAddressMissing", $id));
 				continue;
 			}
 			$urlName = dol_basename(strtok($url, '?'));
