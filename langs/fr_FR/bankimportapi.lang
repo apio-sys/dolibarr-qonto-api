@@ -175,4 +175,5 @@ AttachmentTooLarge = %s : refusée, le fichier dépasse %s Mo
 AttachmentAddressMissing = %s : Qonto n'a pas donné l'adresse de cette pièce jointe, voir les journaux de Dolibarr
 AttachmentsTotalTooLarge = %s : non copiée, un import télécharge au plus %s Mo de pièces jointes
 AttachmentsWrittenTooLarge = %s : non copiée vers %s, un import écrit au plus %s Mo de pièces jointes
+AttachmentNotStored = %s : n'a pas pu être enregistrée dans les documents, voir les journaux de Dolibarr
 AttachmentDownloadFailed = %s : échec du téléchargement, %s

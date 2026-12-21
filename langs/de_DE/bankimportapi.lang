@@ -175,4 +175,5 @@ AttachmentTooLarge = %s: abgelehnt, die Datei ist größer als %s MB
 AttachmentAddressMissing = %s: Qonto hat die Adresse dieses Anhangs nicht geliefert, siehe Dolibarr-Protokolle
 AttachmentsTotalTooLarge = %s: nicht kopiert, ein Import lädt höchstens %s MB an Anhängen herunter
 AttachmentsWrittenTooLarge = %s: nicht nach %s kopiert, ein Import schreibt höchstens %s MB an Anhängen
+AttachmentNotStored = %s: konnte nicht in den Dokumenten gespeichert werden, siehe Dolibarr-Protokolle
 AttachmentDownloadFailed = %s: Der Download ist fehlgeschlagen, %s

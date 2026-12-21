@@ -1140,7 +1140,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 					$written += $file['size'];
 					$path = bankimportapiStoreAttachment($file['stream'], $file['size'], $dir, $name);
 					if ($path === '') {
-						$refuse($name.' : '.$langs->transnoentitiesnoconv("ErrorFileNotUploaded"));
+						$refuse($langs->transnoentitiesnoconv("AttachmentNotStored", $name));
 					} else {
 						$destfull = $path;
 					}
