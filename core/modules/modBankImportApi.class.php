@@ -324,10 +324,11 @@ class modBankImportApi extends DolibarrModules
 				
 				$refMainMenu = 'import'.$r;
 				
+				// The title is HTML, which the core prints as it is in the left menu: the account label must be escaped here
 				$this->menu[$r++]=array(
 					'fk_menu'=>'fk_mainmenu=bank',                          // '' if this is a top menu. For left menu, use 'fk_mainmenu=xxx' or 'fk_mainmenu=xxx,fk_leftmenu=yyy' where xxx is mainmenucode and yyy is a leftmenucode
 					'type'=>'left',
-					'titre'=>'<i class="fas fa-align-justify"></i> '.$objp->label,
+					'titre'=>'<i class="fas fa-align-justify"></i> '.dol_escape_htmltag($objp->label, 1, 1),
 					'mainmenu'=>'bank',
 					'leftmenu'=>$refMainMenu,
 					'url'=>'/bankimportapi/bankimportapiindex.php?id_bank='.$objp->rowid,
