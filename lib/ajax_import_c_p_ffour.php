@@ -51,7 +51,7 @@ $langs->loadLangs(array("bankimportapi@bankimportapi", "other"));
 
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 $bank_rappro = GETPOST('bank_rappro', 'int');
 
 
@@ -90,10 +90,7 @@ if($formTab['detail_type'] == "product"){
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 if(!empty($bank_rappro) && empty($releve)){
 	$retour['error']++;

@@ -33,17 +33,26 @@ if (! $res) $res=@include("../../../main.inc.php");		// For "custom" directory
 require_once __DIR__ . '/security_ajax.inc.php';
 
 dol_include_once('/bankimportapi/class/bankapi.class.php');
+dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
-$bankId = GETPOST('bankId', 'int');
+$langs->load('bankimportapi@bankimportapi');
+
+$bankId = (int) GETPOST('bankId', 'int');
 $attachmentId = GETPOST('id_attachement', 'aZ09');
-
-$bankobject = new bankApi($db);
-
-$url = $bankobject->getFile($bankId, $attachmentId);
 
 // Only the URL or an error message may be sent back, never the bankApi object: it holds the Qonto credentials.
 // text/plain because the page parses the JSON itself and shows the error with alert(), never as HTML.
 header('Content-Type: text/plain; charset=UTF-8');
+
+// Before any call to Qonto, which would use the credentials of this account
+if (!bankimportapiBankAccountUsable($bankId)) {
+	echo $langs->transnoentitiesnoconv('BankAccountNotValid');
+	exit;
+}
+
+$bankobject = new bankApi($db);
+
+$url = $bankobject->getFile($bankId, $attachmentId);
 
 if ($url !== false && filter_var($url, FILTER_VALIDATE_URL) !== false) {
 	echo json_encode($url);

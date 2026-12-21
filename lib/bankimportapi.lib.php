@@ -54,6 +54,86 @@ function bankimportapiCreateAllowed()
 
 
 /**
+ * Whether a record exists in an entity that the current one may use
+ *
+ * restrictedArea() does not tell: without the multicompany module it accepts a third party that does not exist.
+ *
+ * @param  string $table   Table, without prefix
+ * @param  string $element Element name for getEntity()
+ * @param  int    $id      Id received from the browser
+ * @return bool
+ */
+function bankimportapiInEntity($table, $element, $id)
+{
+	global $db;
+
+	$resql = $db->query("SELECT COUNT(*) as nb FROM ".MAIN_DB_PREFIX.$table." WHERE rowid = ".((int) $id)." AND entity IN (".getEntity($element).")");
+	if (!$resql) {
+		dol_syslog(__FUNCTION__.' SQL error: '.$db->lasterror(), LOG_ERR);
+		return false;
+	}
+	return $db->fetch_object($resql)->nb > 0;
+}
+
+
+/**
+ * Whether the user may see a bank account, with the same check as the bank pages of the core
+ *
+ * @param  int  $bankId Dolibarr bank account id
+ * @return bool
+ */
+function bankimportapiBankAccountAllowed($bankId)
+{
+	global $user;
+
+	return bankimportapiInEntity('bank_account', 'bank_account', $bankId)
+		&& restrictedArea($user, 'banque', (int) $bankId, 'bank_account&bank_account', '', '', 'rowid', 0, 1) > 0;
+}
+
+
+/**
+ * Whether the user may work on the transactions of a bank account: one they may see, linked to a bank API
+ *
+ * @param  int  $bankId Dolibarr bank account id
+ * @return bool
+ */
+function bankimportapiBankAccountUsable($bankId)
+{
+	global $db;
+
+	if (!bankimportapiBankAccountAllowed($bankId)) {
+		return false;
+	}
+	require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
+	$account = new Account($db);
+	return $account->fetch((int) $bankId) > 0 && !empty($account->array_options['options_bank_name_api']);
+}
+
+
+/**
+ * Checks the bank account received by an endpoint that imports or links a transaction
+ *
+ * @param  array $retour Result of the endpoint: 'error' count and 'message'
+ * @param  int   $bankId Dolibarr bank account id
+ * @return array         $retour, with an error when the account is missing or refused
+ */
+function bankimportapiCheckBankAccount($retour, $bankId)
+{
+	global $langs;
+
+	if (empty($bankId)) {
+		$retour['error']++;
+		$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
+	} elseif (!bankimportapiBankAccountUsable($bankId)) {
+		$retour['error']++;
+		$retour['message'] .= $langs->trans("BankAccountNotValid").'<br>';
+	}
+
+	return $retour;
+}
+
+
+/**
  * Prepare admin pages header
  *
  * @return array

@@ -127,6 +127,7 @@ NoProviderInvoice = Aucune facture pour ce fournisseur
 # Erreurs
 #
 EmptyBankid = Compte bancaire non défini
+BankAccountNotValid = Compte bancaire introuvable, non autorisé pour votre utilisateur ou non relié à une API bancaire
 BankApiLoginNotSet = Aucun identifiant d'API (ID API) pour ce compte bancaire : un administrateur peut le renseigner dans la configuration du module
 BankApiKeyNotSet = Aucune clé secrète d'API (KEY API) pour ce compte bancaire : un administrateur peut la renseigner dans la configuration du module
 BankApiIbanNotSet = Ce compte bancaire n'a pas d'IBAN dans Dolibarr : renseignez l'IBAN du compte Qonto sur le compte bancaire, pour lister les transactions du bon compte
