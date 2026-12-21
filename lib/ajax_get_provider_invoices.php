@@ -92,7 +92,7 @@ if(empty($retour['error'])){
 				$objp = $db->fetch_object($resql);
 
 				$htmlList .= '<option value="'.$objp->facid.'">';
-				$htmlList .= $objp->ref;
+				$htmlList .= dol_escape_htmltag($objp->ref, 1, 1);
 				$htmlList .= ' | '.price($objp->total_ttc, 0, $langs, 0, -1, -1, $conf->currency);
 				$htmlList .= ' ('.dol_print_date($db->jdate($objp->df), 'day').')';
 				$htmlList .= '</option>';

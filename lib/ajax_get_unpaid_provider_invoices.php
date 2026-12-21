@@ -140,7 +140,7 @@ if(empty($retour['error'])){
 				$htmlList .= '</td>';
 
 				// Ref supplier
-				$htmlList .= '<td>'.$objp->ref_supplier.'</td>';
+				$htmlList .= '<td>'.dol_escape_htmltag($objp->ref_supplier, 1, 1).'</td>';
 
 				// Date
 				if ($objp->df > 0)
@@ -175,7 +175,7 @@ if(empty($retour['error'])){
 				if (!empty($conf->multicurrency->enabled))
 				{
 					// Currency
-					$htmlList .= '<td class="center">'.$objp->multicurrency_code."</td>\n";
+					$htmlList .= '<td class="center">'.dol_escape_htmltag($objp->multicurrency_code)."</td>\n";
 
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
@@ -248,12 +248,12 @@ if(empty($retour['error'])){
 								$htmlList .= img_picto("Auto fill", 'rightarrow.png');
 								$htmlList .= '</button>';
 								$htmlList .= '<input type=hidden class="multicurrency_remain" name="'.$nameRemain.'" value="'.$multicurrency_remaintopay.'">';
-								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.$_POST[$namef].'">';
+								$htmlList .= '<input type="text" size="8" class="multicurrency_amount" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
 						}
 						else
 						{
-							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.$_POST[$namef].'" disabled>';
-							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.$_POST[$namef].'">';
+							$htmlList .= '<input type="text" size="8" name="'.$namef.'_disabled" value="'.dol_escape_htmltag(GETPOST($namef)).'" disabled>';
+							$htmlList .= '<input type="hidden" name="'.$namef.'" value="'.dol_escape_htmltag(GETPOST($namef)).'">';
 						}
 					}
 					$htmlList .= "</td>";

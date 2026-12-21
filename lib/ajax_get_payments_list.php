@@ -196,7 +196,7 @@ if(empty($retour['error'])){
 				
 				$htmlList .= '<td>';
 				$htmlList .= '<input type="hidden" name="payment_id" value="'.$obj->rowid.'">';
-				$htmlList .= '<input type="text" size="50" title="id:'.$obj->rowid.'" value="'.$obj->ref.' ('.$sign.price($obj->amount).')" disabled>';
+				$htmlList .= '<input type="text" size="50" title="id:'.$obj->rowid.'" value="'.dol_escape_htmltag($obj->ref, 1, 1).' ('.$sign.price($obj->amount).')" disabled>';
 				$htmlList .= '</td>';
 				
 			}elseif($num > 1){
@@ -212,7 +212,7 @@ if(empty($retour['error'])){
 
 					$sign = $obj->sens ? '' : '-';
 					
-					$htmlList .= '<option title="id:'.$obj->rowid.'" value="'.$obj->rowid.'">'.$obj->ref.' ('.$sign.price($obj->amount).')</option>';
+					$htmlList .= '<option title="id:'.$obj->rowid.'" value="'.$obj->rowid.'">'.dol_escape_htmltag($obj->ref, 1, 1).' ('.$sign.price($obj->amount).')</option>';
 					
 					$i++;
 				}
