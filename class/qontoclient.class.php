@@ -40,6 +40,9 @@ class QontoApiClient
 	// Most Qonto list endpoints return 100 items per page at most (and by default)
 	const MAX_PER_PAGE = 100;
 
+	// Host of the temporary download links of the attachments
+	const FILE_HOST = 'qonto.s3.eu-central-1.amazonaws.com';
+
 	// Largest attachment downloaded, in bytes. Qonto documents 15 MB for the attachments sent through its MCP server
 	// and no limit for the other ways to send them: twice as much, so that a real receipt is not refused here
 	const MAX_FILE_SIZE = 31457280;
@@ -146,10 +149,9 @@ class QontoApiClient
 	/**
 	 * Download the file of an attachment to a temporary stream, without the API credentials
 	 *
-	 * Qonto documents no host for these files (its examples show a placeholder and a storage bucket), so the host is
-	 * not compared with a list that could refuse real files: it is logged instead. The URL is only trusted as far as
-	 * it comes from the API, and must be https with a valid certificate, on the default port, without credentials,
-	 * redirection or private address, so that it can't lead to a service of the local network.
+	 * The URL must be on a host Qonto is known to use, in https with a valid certificate, on the default port, without
+	 * credentials, redirection or private address, so that it can't lead to another site nor to a service of the
+	 * local network.
 	 *
 	 * @param  string $url URL given by getAttachment()
 	 * @return array       'stream' (read from its start, deleted when closed), 'size' in bytes and 'type' (Content-Type)
@@ -162,11 +164,16 @@ class QontoApiClient
 		if (empty($parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
 			throw new QontoApiException('Address refused, only https addresses without port nor credentials are allowed');
 		}
-		dol_syslog(__METHOD__.' host='.$parts['host'], LOG_INFO);
+		// Qonto does not document this host and may change it: the constant unblocks a new one without a release
+		$hosts = array_map('trim', explode(',', strtolower(getDolGlobalString('BANKIMPORTAPI_ATTACHMENT_HOSTS'))));
+		$hosts[] = self::FILE_HOST;
+		if (!in_array(strtolower($parts['host']), $hosts, true)) {
+			throw new QontoApiException('Address refused, '.$parts['host'].' is not a known Qonto host (see BANKIMPORTAPI_ATTACHMENT_HOSTS in the README of the module)');
+		}
 
-		// A proxy resolves the host itself. The API host is already trusted with the credentials, whatever its address
+		// A proxy resolves the host itself
 		$pinned = array();
-		if (empty($conf->global->MAIN_PROXY_USE) && strtolower($parts['host']) !== parse_url(self::BASE_URL, PHP_URL_HOST)) {
+		if (empty($conf->global->MAIN_PROXY_USE)) {
 			$addresses = array_merge((array) gethostbynamel($parts['host']), array_column((array) @dns_get_record($parts['host'], DNS_AAAA), 'ipv6'));
 			foreach (array_filter($addresses) as $address) {
 				if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
