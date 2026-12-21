@@ -173,7 +173,7 @@ $('#socid_ajax_provider').change(function() {
 				}
 				
 				if (!isJson){
-					$( ".errorText" ).append(obj.message);
+					$( ".errorText" ).append(document.createTextNode(data));
 				}else{
 				
 					$( "#payment_four_form" ).html(obj.message);

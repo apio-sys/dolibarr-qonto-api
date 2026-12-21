@@ -52,7 +52,7 @@ class modBankImportApi extends DolibarrModules
         $this->descriptionlong = "dolimportDescLong";
         $this->editor_name = 'Florian DUFOURG';
         $this->editor_url = 'https://simple-soft.eu';
-        $this->version = '3.4.19';
+        $this->version = '3.4.20';
         $this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
         $this->picto = 'generic';
         $this->module_parts = array(
@@ -298,6 +298,7 @@ class modBankImportApi extends DolibarrModules
         $r = 0;
 
 		require_once DOL_DOCUMENT_ROOT.'/compta/bank/class/account.class.php';
+		dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 		$sql = "SELECT b.rowid, b.label, b.courant, b.rappro, ef.bank_name_api as options_bank_name_api";
 		$sql .= " FROM ".MAIN_DB_PREFIX."bank_account as b";
@@ -324,10 +325,11 @@ class modBankImportApi extends DolibarrModules
 				
 				$refMainMenu = 'import'.$r;
 				
+				// The title is HTML, which the core prints as it is in the left menu: the account label must be escaped here
 				$this->menu[$r++]=array(
 					'fk_menu'=>'fk_mainmenu=bank',                          // '' if this is a top menu. For left menu, use 'fk_mainmenu=xxx' or 'fk_mainmenu=xxx,fk_leftmenu=yyy' where xxx is mainmenucode and yyy is a leftmenucode
 					'type'=>'left',
-					'titre'=>'<i class="fas fa-align-justify"></i> '.$objp->label,
+					'titre'=>'<i class="fas fa-align-justify"></i> '.bankimportapiEscape($objp->label),
 					'mainmenu'=>'bank',
 					'leftmenu'=>$refMainMenu,
 					'url'=>'/bankimportapi/bankimportapiindex.php?id_bank='.$objp->rowid,

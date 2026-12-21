@@ -273,9 +273,9 @@ if (!$retour['error'])
 				$retour['error']++;
 
 				if($object->error && is_array($object->error)){
-					$retour['message'] .= implode(' | ',$object->error) . "<br>";
+					$retour['message'] .= dol_escape_htmltag(implode(' | ',$object->error)) . "<br>";
 				}else{
-					$retour['message'] .= $object->error.'<br>';
+					$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 				}
 
 			}
@@ -283,18 +283,18 @@ if (!$retour['error'])
 			$retour['error']++;
 
 			if($object->error && is_array($object->error)){
-				$retour['message'] .= implode(' | ',$object->error) . "<br>";
+				$retour['message'] .= dol_escape_htmltag(implode(' | ',$object->error)) . "<br>";
 			}else{
-				$retour['message'] .= $object->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 			}
 		}
 	}else{
 		$retour['error']++;
 
 		if($object->error && is_array($object->error)){
-			$retour['message'] .= implode(' | ',$object->error) . "<br>";
+			$retour['message'] .= dol_escape_htmltag(implode(' | ',$object->error)) . "<br>";
 		}else{
-			$retour['message'] .= $object->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 		}
 	}
 	
@@ -322,9 +322,9 @@ if (!$retour['error'])
 			$retour['error']++;
 
 			if($paiement->error && is_array($paiement->error)){
-				$retour['message'] .= implode(' | ',$paiement->error) . "<br>";
+				$retour['message'] .= dol_escape_htmltag(implode(' | ',$paiement->error)) . "<br>";
 			}else{
-				$retour['message'] .= $paiement->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 			}
 
 		}
@@ -340,9 +340,9 @@ if (!$retour['error'])
 				$retour['error']++;
 
 				if($paiement->error && is_array($paiement->error)){
-					$retour['message'] .= implode(' | ',$paiement->error) . "<br>";
+					$retour['message'] .= dol_escape_htmltag(implode(' | ',$paiement->error)) . "<br>";
 				}else{
-					$retour['message'] .= $paiement->error.'<br>';
+					$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 				}
 			}
 		}

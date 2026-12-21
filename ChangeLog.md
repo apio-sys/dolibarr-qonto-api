@@ -1,5 +1,11 @@
 # CHANGELOG BANK API (QONTO) FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 3.4.20
+SEC : Stored cross-site scripting through the Qonto transactions. The label and the reference of a transaction are written by the counterparty (merchant name, transfer reference), without any Dolibarr account, and the transactions page printed them, like the other Qonto values, without escaping them: they could run script in the session of the user looking at the list, with that user's permissions. Every value of a transaction is now escaped in the table, in the hidden fields the dialogs read, and in the data given to the page scripts. They are shown, and sent back to the import, exactly as Qonto sends them, a literal "&eacute;" included.
+SEC : The same applied to Dolibarr data shown in the dialogs: the vendor reference of an invoice, the reference of the source invoice of a credit note, the label of a VAT or various payment to link to, the reference of an existing supplier or customer payment, the label of a loan and the reference of an expense report, which a user allowed to create these elements could fill with markup. These values are shown exactly as stored. The error messages returned by an import, which can quote what was typed, are escaped too, and an answer of the server that is not the expected one is shown as plain text, without being read as HTML.
+SEC : The settings of the module were printed without escaping on its setup page and on the transactions page, as was the address of the setup page in its links and forms: an administrator could leave script there for another one. They are now escaped.
+SEC : The label of a bank account linked to the API was printed as HTML in the left menu of the bank module, for every user who sees that menu: a user allowed to modify bank accounts could run script in their sessions. Disable and enable the module again, as the menu entries are only rebuilt then.
+
 ## 3.4.19
 FIX : Each time the module was enabled, every user and group with the Read permission also received the Create/pay permission, even when an administrator had removed it. It is now granted only once, when upgrading from a version older than 2.30, which did not have this permission. Versions 2.30 to 3.4.18 already gave it at each activation: check who holds Create/pay, and remove it from the users who must only see the transactions.
 

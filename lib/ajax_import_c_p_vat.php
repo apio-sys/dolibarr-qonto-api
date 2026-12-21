@@ -163,7 +163,7 @@ if (!$retour['error'])
 	$ret = $object->create($user);
 	if ($ret < 0) {
 		$retour['error']++;
-		$retour['message'] .= $object->error.'<br>';
+		$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 	}
 
 	//----------------------------------------------------------------------------------------
@@ -183,7 +183,7 @@ if (!$retour['error'])
 
 		if ($paymentid < 0) {
 			$retour['error']++;
-			$retour['message'] .= $paiement->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 		}
 
 		if (!$retour['error']) {
@@ -192,7 +192,7 @@ if (!$retour['error'])
 
 			if (!($result > 0)) {
 				$retour['error']++;
-				$retour['message'] .= $paiement->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 			}
 		}
 	}

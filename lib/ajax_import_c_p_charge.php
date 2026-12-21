@@ -176,7 +176,7 @@ if (!$retour['error'])
 	if ($idCharge <= 0)
 	{
 		$retour['error']++;
-		$retour['message'] .= $object->error.'<br>';
+		$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 	}
 	
 	
@@ -199,7 +199,7 @@ if (!$retour['error'])
 		if ($idCharges < 0)
 		{
 			$retour['error']++;
-			$retour['message'] .= $paiement->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 		}
 
 		if (!$retour['error'])
@@ -209,7 +209,7 @@ if (!$retour['error'])
 			if ($res < 0)
 			{
 				$retour['error']++;
-				$retour['message'] .= $paiement->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 			}
 		}
 	}

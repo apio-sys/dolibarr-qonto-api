@@ -25,6 +25,22 @@ dol_include_once('/bankimportapi/class/importedline.class.php');
 
 
 /**
+ * Escapes a stored or Qonto value for HTML text or a quoted attribute, keeping it exactly as it is
+ *
+ * dol_escape_htmltag() is not used: it decodes the named entities first, so a label holding "&eacute;" would be shown,
+ * and posted back to the endpoints by the dialogs, as the accented letter. It stays for the error messages of the core,
+ * whose translations hold such entities.
+ *
+ * @param  mixed  $value Raw value
+ * @return string        Escaped value
+ */
+function bankimportapiEscape($value)
+{
+	return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', true);
+}
+
+
+/**
  * Whether the "create and pay" actions are enabled (setting BANKIMPORTAPI_ALLOW_CREATE).
  * On when the setting does not exist yet. Same test as in security_ajax.inc.php.
  *
@@ -666,7 +682,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 
 					}else{
 						$retour['error']++;
-						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.$upload_dir;
+						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.dol_escape_htmltag($upload_dir);
 						return $retour;
 
 					}
@@ -676,7 +692,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 					$errString = implode(' - ',$errArray);
 
 					$retour['error']++;
-					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.$errString;
+					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($errString);
 					return $retour;
 
 				}

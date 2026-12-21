@@ -89,7 +89,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 					$obj = $db->fetch_object($resq);
 					if (empty($obj)) break;		// Should not happen
 					
-					print '<option value="'.$obj->rowid.'">'.$obj->ref.' - '.$obj->login.' ('.$langs->trans("Amount").' : '.price($obj->total_ttc).')</option>';
+					print '<option value="'.$obj->rowid.'">'.bankimportapiEscape($obj->ref).' - '.bankimportapiEscape($obj->login).' ('.$langs->trans("Amount").' : '.price($obj->total_ttc).')</option>';
 					
 				}
 				print '</select>';

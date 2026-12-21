@@ -179,7 +179,7 @@ $('#socid_ajax_client').change(function() {
 					
 					
 					
-					$( ".errorText" ).append(data);
+					$( ".errorText" ).append(document.createTextNode(data));
 				}else{
 				
 					$( "#payment_customer_form" ).html(obj.message);
