@@ -301,15 +301,15 @@ if (!$retour['error'])
 			
 			if($res <0){
 				$retour['error']++;
-				$retour['message'] .= $object->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 			}
 		}else{
 			$retour['error']++;
-			$retour['message'] .= $object->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 		}
 	}else{
 		$retour['error']++;
-		$retour['message'] .= $object->error.'<br>';
+		$retour['message'] .= dol_escape_htmltag($object->error).'<br>';
 	}
 	
 
@@ -338,7 +338,7 @@ if (!$retour['error'])
 		if ($paiement_id < 0)
 		{
 			$retour['error']++;
-			$retour['message'] .= $paiement->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 		}
 		
 
@@ -350,7 +350,7 @@ if (!$retour['error'])
 			if ($bank_line_id < 0)
 			{
 				$retour['error']++;
-				$retour['message'] .= $paiement->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
 			}
 		}
 	}

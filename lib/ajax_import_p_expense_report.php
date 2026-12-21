@@ -127,7 +127,7 @@ if (!$retour['error']){
 	if (! $result)
 	{
 		$retour['error']++;
-		$retour['message'] .= $expensereport->error.'<br>';
+		$retour['message'] .= dol_escape_htmltag($expensereport->error).'<br>';
 	}
 }
 
@@ -178,7 +178,7 @@ if (!$retour['error'])
 	if ($idPaymentER < 0)
 	{
 		$retour['error']++;
-		$retour['message'] .= $payment->error.'<br>';
+		$retour['message'] .= dol_escape_htmltag($payment->error).'<br>';
 	}
 	
 	if (!$retour['error'])
@@ -187,7 +187,7 @@ if (!$retour['error'])
 		if (!($result > 0))
 		{
 			$retour['error']++;
-			$retour['message'] .= $payment->error.'<br>';
+			$retour['message'] .= dol_escape_htmltag($payment->error).'<br>';
 		}
 	}
 	
@@ -198,7 +198,7 @@ if (!$retour['error'])
 			$result = $expensereport->set_paid($expensereport->id, $user);
 			if (!($result > 0)) {
 				$retour['error']++;
-				$retour['message'] .= $expensereport->error.'<br>';
+				$retour['message'] .= dol_escape_htmltag($expensereport->error).'<br>';
 			}
 		}
 	}

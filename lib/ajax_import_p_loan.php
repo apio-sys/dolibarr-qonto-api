@@ -192,7 +192,7 @@ if (!$retour['error'])
 	if ($idloan < 0)
 	{
 		$retour['error']++;
-		$retour['message'] .= $object->error;
+		$retour['message'] .= dol_escape_htmltag($object->error, 0, 1);
 	}
 	
 	if (!$retour['error']) {
@@ -200,7 +200,7 @@ if (!$retour['error'])
 		if (!($result > 0))
 		{
 			$retour['error']++;
-			$retour['message'] .= $object->error;
+			$retour['message'] .= dol_escape_htmltag($object->error, 0, 1);
 		}
 		elseif(isset($line))
 		{

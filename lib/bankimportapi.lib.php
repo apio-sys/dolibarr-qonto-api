@@ -666,7 +666,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 
 					}else{
 						$retour['error']++;
-						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.$upload_dir;
+						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.dol_escape_htmltag($upload_dir);
 						return $retour;
 
 					}
@@ -676,7 +676,7 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 					$errString = implode(' - ',$errArray);
 
 					$retour['error']++;
-					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.$errString;
+					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($errString);
 					return $retour;
 
 				}
