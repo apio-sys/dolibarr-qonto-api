@@ -214,6 +214,11 @@ if (!$retour['error'])
 		if ($paymentid < 0) {
 			$retour['error']++;
 			$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
+		} elseif (empty($paymentid)) {
+			// The core ignores a refused INSERT and returns an empty id, as if the payment existed
+			dol_syslog('ajax_import_c_p_salary.php payment not created: '.$db->lasterror(), LOG_ERR);
+			$retour['error']++;
+			$retour['message'] .= 'SQL error, see Dolibarr logs<br>';
 		}
 		
 		if (!$retour['error']) {
@@ -223,7 +228,7 @@ if (!$retour['error'])
 
 			if (!($paimentToBankRes > 0)) {
 				$retour['error']++;
-				$retour['message'] .= dol_escape_htmltag($paiement->error).'<br>';
+				$retour['message'] .= ($paiement->error ? dol_escape_htmltag($paiement->error) : 'SQL error, see Dolibarr logs').'<br>';
 			}
 		}
 
@@ -241,13 +246,20 @@ if (!$retour['error'])
 	if (!$retour['error'])
 	{
 		$sql = "SELECT fk_bank FROM ".MAIN_DB_PREFIX."bank_url";
-		$sql .= " WHERE url_id = ".$paymentid;
-		$sql .= ' AND type = "payment_salary"';
+		$sql .= " WHERE url_id = ".((int) $paymentid);
+		$sql .= " AND type = 'payment_salary'";
 		
 		$resql = $db->query($sql);
-		$obj = $db->fetch_object($resql);
+		$obj = $resql ? $db->fetch_object($resql) : null;
 		
-		$idPayment = $obj->fk_bank;
+		if ($obj) {
+			$idPayment = $obj->fk_bank;
+		} else {
+			// Without its bank line, the payment must not be kept nor the transaction marked as imported
+			dol_syslog('ajax_import_c_p_salary.php no bank line for the payment '.((int) $paymentid).': '.$db->lasterror(), LOG_ERR);
+			$retour['error']++;
+			$retour['message'] .= 'SQL error, see Dolibarr logs<br>';
+		}
 	}
 	
 	//Rapprocher le relevé
