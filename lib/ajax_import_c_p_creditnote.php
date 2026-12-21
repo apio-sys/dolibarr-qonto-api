@@ -230,7 +230,7 @@ if (!$retour['error'])
 	$object=new FactureFournisseur($db);
 	$msg = array();
 	
-	if($conf->global->BANKIMPORTAPI_GENERATE_UNIQUE_REF == 1){
+	if(getDolGlobalInt('BANKIMPORTAPI_GENERATE_UNIQUE_REF') == 1){
 		$ref_supplier = $ref_element.' (#'.substr($now,6).')';
 	}else{
 		$ref_supplier = $ref_element;
@@ -266,25 +266,25 @@ if (!$retour['error'])
 			$desc,
 			$pu,
 			$tva_tx,
-			$localtax1_tx,
-			$localtax2_tx,
+			0, // localtax1_tx
+			0, // localtax2_tx
 			$qty,
 			$idprod,
-			$remise_percent,
-			$date_start,
-			$date_end,
-			0,
-			$tva_npr,
+			0, // remise_percent
+			0, // date_start
+			0, // date_end
+			0, // fk_code_ventilation
+			0, // info_bits
 			// $pu is the TTC of the transaction, so that the total is the amount paid: Dolibarr 20+ reads an empty base
 			// type as HT and adds the VAT on top
 			'TTC',
 			$type,
 			-1,
 			0,
-			$array_options,
-			$productsupplier->fk_unit,
-			0,
-			$productsupplier->fourn_multicurrency_unitprice,
+			array(), // array_options
+			null, // fk_unit: the dialog has no unit, and the one of the product is not copied
+			0, // origin_id
+			0, // pu_devise: the amount is in the currency of the company
 			''
 		);
 		
