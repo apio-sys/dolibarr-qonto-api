@@ -217,7 +217,6 @@ class QontoApiClient
 		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		$type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 		$curlError = curl_error($ch);
-		curl_close($ch);
 
 		if ($tooLarge) {
 			throw new QontoApiException('File larger than '.self::MAX_FILE_SIZE.' bytes', self::FILE_TOO_LARGE);
@@ -286,7 +285,6 @@ class QontoApiClient
 		$body = curl_exec($ch);
 		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
 		$curlError = curl_error($ch);
-		curl_close($ch);
 
 		if ($body === false) {
 			throw new QontoApiException('Qonto API request failed: '.$curlError);
