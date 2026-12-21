@@ -123,7 +123,7 @@ class bankApi extends CommonObject
 		$this->rappro = $bankObject->rappro;
 		$this->bankLabel = $bankObject->ref;
 		$this->dolibarrBankId = $bankId;
-		$this->iban = str_replace(' ', '', $bankObject->iban);
+		$this->iban = $this->normalizeIban($bankObject->iban);
 
 		
 		if(empty($this->idBankApi) && !empty($this->bankName)){
@@ -179,6 +179,19 @@ class bankApi extends CommonObject
 
 
 	/**
+	 * Write an IBAN in a single way, so that two of them can be compared: an IBAN pasted from a PDF or a web page can
+	 * come in lowercase, or with non-breaking spaces between its groups
+	 *
+	 * @param  string|null $iban IBAN as typed or as sent by Qonto
+	 * @return string            IBAN in uppercase without any space, empty if there is none
+	 */
+	private function normalizeIban($iban)
+	{
+		return strtoupper((string) preg_replace('/\s+/u', '', (string) $iban));
+	}
+
+
+	/**
 	 * get datas from QONTO API
 	 * @return object
 	 */
@@ -207,7 +220,7 @@ class bankApi extends CommonObject
 
 			$qontoAccountIndex = null;
 			foreach ($organization->bank_accounts as $key => $account) {
-				if(str_replace(' ', '', $account->iban) == $this->iban){
+				if($this->normalizeIban($account->iban) === $this->iban){
 					$qontoAccountIndex = $key;
 					break;
 				}
