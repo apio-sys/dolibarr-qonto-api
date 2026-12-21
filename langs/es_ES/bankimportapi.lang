@@ -167,4 +167,5 @@ AttachmentsNotCopied = La importación se ha realizado, pero algunos adjuntos de
 AttachmentNotOfTransaction = %s: Qonto no indica este adjunto para la transacción
 AttachmentTypeRefused = %s: rechazado, solo se copian archivos PDF, PNG, JPEG y GIF
 AttachmentTooLarge = %s: rechazado, el archivo supera los %s MB
+AttachmentsTotalTooLarge = %s: no copiado, los adjuntos de una importación están limitados a %s MB en total
 AttachmentDownloadFailed = %s: la descarga ha fallado, %s

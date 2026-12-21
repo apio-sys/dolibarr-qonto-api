@@ -167,4 +167,5 @@ AttachmentsNotCopied = L'import est fait, mais des pièces jointes Qonto n'ont p
 AttachmentNotOfTransaction = %s : Qonto n'indique pas cette pièce jointe pour la transaction
 AttachmentTypeRefused = %s : refusée, seuls les fichiers PDF, PNG, JPEG et GIF sont copiés
 AttachmentTooLarge = %s : refusée, le fichier dépasse %s Mo
+AttachmentsTotalTooLarge = %s : non copiée, les pièces jointes d'un import sont limitées à %s Mo au total
 AttachmentDownloadFailed = %s : échec du téléchargement, %s

@@ -167,4 +167,5 @@ AttachmentsNotCopied = Der Import ist erfolgt, aber einige Qonto-Anhänge konnte
 AttachmentNotOfTransaction = %s: Qonto führt diesen Anhang nicht bei der Transaktion auf
 AttachmentTypeRefused = %s: abgelehnt, nur PDF-, PNG-, JPEG- und GIF-Dateien werden kopiert
 AttachmentTooLarge = %s: abgelehnt, die Datei ist größer als %s MB
+AttachmentsTotalTooLarge = %s: nicht kopiert, die Anhänge eines Imports sind auf insgesamt %s MB begrenzt
 AttachmentDownloadFailed = %s: Der Download ist fehlgeschlagen, %s
