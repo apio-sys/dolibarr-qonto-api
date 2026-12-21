@@ -191,14 +191,16 @@ if(empty($retour['error'])){
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
 					{
-						$htmlList .= price($objp->multicurrency_am);
+						$htmlList .= price($sign * $multicurrency_payment);
+						if ($multicurrency_creditnotes) $htmlList .= '+'.price($multicurrency_creditnotes);
+						if ($multicurrency_deposits) $htmlList .= '+'.price($multicurrency_deposits);
 					}
 					$htmlList .= '</td>';
 
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
 					{
-						$htmlList .= price($objp->multicurrency_total_ttc - $objp->multicurrency_am);
+						$htmlList .= price($sign * $multicurrency_remaintopay);
 					}
 					$htmlList .= '</td>';
 				}
