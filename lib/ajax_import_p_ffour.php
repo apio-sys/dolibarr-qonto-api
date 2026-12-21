@@ -70,7 +70,7 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 
 
-$socid = $formTab['socid_ajax_provider'];
+$socid = (int) $formTab['socid_ajax_provider'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
 
@@ -138,7 +138,7 @@ if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
 
-if ($socid < 1 || empty($socid)){
+if (!bankimportapiThirdpartyAllowed($socid)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("ProviderNotValid").'<br>';
 }
@@ -150,6 +150,11 @@ if (empty($totalPayment) || strval($totalPayment) != strval($montant_ttc)){
 	$retour['message'] .= $langs->trans("AmountNotEqualToInvoices", price($totalPayment), price($montant_ttc)).'<br>';
 }
 
+
+if (!empty($tab) && !bankimportapiInvoicesAllowed('facture_fourn', array_keys($tab), $socid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("InvoiceNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

@@ -150,6 +150,7 @@ AmountNotNumeric = Un importe no es un número
 AmountNotEqualToInvoices = Los importes pagados (%s) difieren del importe de la transacción (%s)
 ProviderNotValid = Proveedor no válido
 CustomerNotValid = Cliente no válido
+InvoiceNotValid = Una factura no pertenece a este tercero
 HTNotHigherThanTTC = Importe sin IVA > importe con IVA
 TVANotHigherThanTTC = IVA >= importe con IVA
 LoanNotValid = Préstamo no válido

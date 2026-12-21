@@ -150,6 +150,7 @@ AmountNotNumeric = Un montant n'est pas un nombre
 AmountNotEqualToInvoices = Les montants payés (%s) diffèrent du montant de la transaction (%s)
 ProviderNotValid = Fournisseur non valide
 CustomerNotValid = Client non valide
+InvoiceNotValid = Une facture n'appartient pas à ce tiers
 HTNotHigherThanTTC = Montant HT > montant TTC
 TVANotHigherThanTTC = Montant TVA >= montant TTC
 LoanNotValid = Emprunt non valide

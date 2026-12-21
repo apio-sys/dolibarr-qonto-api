@@ -134,6 +134,58 @@ function bankimportapiCheckBankAccount($retour, $bankId)
 
 
 /**
+ * Whether the user may see a third party, with the same check as the core: external users only see their own company,
+ * and users without the "see all third parties" permission only those they are the sales representative of
+ *
+ * @param  int  $socid Third party id
+ * @return bool
+ */
+function bankimportapiThirdpartyAllowed($socid)
+{
+	global $user;
+
+	return bankimportapiInEntity('societe', 'societe', $socid)
+		&& restrictedArea($user, 'societe', (int) $socid, '&societe', '', 'fk_soc', 'rowid', 0, 1) > 0;
+}
+
+
+/**
+ * Whether every invoice belongs to the third party of the request, itself checked by bankimportapiThirdpartyAllowed()
+ *
+ * Without it, an allowed third party would be enough to pay the invoices of any other one.
+ *
+ * @param  string $table   'facture' or 'facture_fourn'
+ * @param  array  $ids     Invoice ids
+ * @param  int    $socid   Third party id
+ * @return bool
+ */
+function bankimportapiInvoicesAllowed($table, $ids, $socid)
+{
+	global $db, $conf;
+
+	// The ids come from field names ("amount_12"): PHP only turns the keys that are whole numbers into integers
+	if (empty($ids) || count(array_filter($ids, 'is_int')) != count($ids)) {
+		return false;
+	}
+
+	$sql = "SELECT COUNT(*) as nb FROM ".MAIN_DB_PREFIX.$table;
+	$sql .= " WHERE rowid IN (".implode(',', $ids).") AND (fk_soc = ".((int) $socid);
+	if ($table == 'facture' && !empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES)) {
+		// With this setting of the core, a customer also pays the invoices of its subsidiaries
+		$sql .= " OR fk_soc IN (SELECT rowid FROM ".MAIN_DB_PREFIX."societe WHERE parent = ".((int) $socid).")";
+	}
+	$sql .= ")";
+	$sql .= " AND entity IN (".getEntity($table == 'facture' ? 'invoice' : 'supplier_invoice').")";
+	$resql = $db->query($sql);
+	if (!$resql) {
+		dol_syslog(__FUNCTION__.' SQL error: '.$db->lasterror(), LOG_ERR);
+		return false;
+	}
+	return $db->fetch_object($resql)->nb == count($ids);
+}
+
+
+/**
  * Prepare admin pages header
  *
  * @return array

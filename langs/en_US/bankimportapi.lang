@@ -150,6 +150,7 @@ AmountNotNumeric = An amount is not a number
 AmountNotEqualToInvoices = The amounts paid (%s) differ from the amount of the transaction (%s)
 ProviderNotValid = Vendor not valid
 CustomerNotValid = Customer not valid
+InvoiceNotValid = An invoice does not belong to this third party
 HTNotHigherThanTTC = Amount (excl. VAT) > amount (incl. VAT)
 TVANotHigherThanTTC = VAT >= amount (incl. VAT)
 LoanNotValid = Loan not valid

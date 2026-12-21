@@ -38,9 +38,9 @@ dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies', 'multicurrency'));
 
 $retour = array('error' => 0, 'message' => '');
-$soc_id = GETPOST('soc_id', 'int');
+$soc_id = (int) GETPOST('soc_id', 'int');
 
-if (empty($soc_id)){
+if (!bankimportapiThirdpartyAllowed($soc_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("CustomerNotValid").'<br>';
 }
@@ -61,7 +61,7 @@ if(empty($retour['error'])){
 	$sql .= ' AND (f.fk_soc = '.$soc_id;
 	// Can pay invoices of all child of myself
 	if (!empty($conf->global->FACTURE_PAYMENTS_ON_SUBSIDIARY_COMPANIES)) {
-		$sql .= ' OR f.fk_soc IN (SELECT rowid FROM '.MAIN_DB_PREFIX.'societe WHERE parent = '.((int) $soc_id).')';
+		$sql .= ' OR f.fk_soc IN (SELECT rowid FROM '.MAIN_DB_PREFIX.'societe WHERE parent = '.$soc_id.')';
 	}
 	$sql .= ') AND f.paye = 0';
 	$sql .= ' AND f.fk_statut = 1'; // Statut=0 => not validated, Statut=2 => canceled

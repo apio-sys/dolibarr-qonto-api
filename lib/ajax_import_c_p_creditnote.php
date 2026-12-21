@@ -72,10 +72,10 @@ $projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
 $label = $formTab['label'];
 $montant_ht = $formTab['montant_ht'];
 $montant_tva = $formTab['montant_tva'];
-$socid = $formTab['socid_ajax_provider_invoices'];
+$socid = (int) $formTab['socid_ajax_provider_invoices'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
-$sourceinvoice = $formTab['fac_avoir'];
+$sourceinvoice = (int) $formTab['fac_avoir'];
 
 /*
 $retour['error']++;
@@ -149,7 +149,7 @@ if (!validateDate($datefacturation)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-if (empty($sourceinvoice) || $sourceinvoice < 0){
+if (!bankimportapiInvoicesAllowed('facture_fourn', array($sourceinvoice), $socid)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("SourceInvoiceShouldBeDefined").'<br>';
 }
@@ -164,7 +164,7 @@ if(empty($idprod) && empty($detail_achat)){
 	$retour['message'] .= $langs->trans("EmptyidLineDetails").'<br>';
 }
 
-if ($socid < 1){
+if (!bankimportapiThirdpartyAllowed($socid)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("ProviderNotValid").'<br>';
 }
