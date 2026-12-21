@@ -40,6 +40,13 @@ class QontoApiClient
 	// Most Qonto list endpoints return 100 items per page at most (and by default)
 	const MAX_PER_PAGE = 100;
 
+	// Largest attachment downloaded, in bytes. Qonto documents 15 MB for the attachments sent through its MCP server
+	// and no limit for the other ways to send them: twice as much, so that a real receipt is not refused here
+	const MAX_FILE_SIZE = 31457280;
+
+	// Code of the exception raised by downloadFile() for a larger file
+	const FILE_TOO_LARGE = 1;
+
 	/** @var string */
 	private $login;
 
@@ -137,6 +144,104 @@ class QontoApiClient
 	}
 
 	/**
+	 * Download the file of an attachment to a temporary stream, without the API credentials
+	 *
+	 * Qonto documents no host for these files (its examples show a placeholder and a storage bucket), so the host is
+	 * not compared with a list that could refuse real files: it is logged instead. The URL is only trusted as far as
+	 * it comes from the API, and must be https with a valid certificate, on the default port, without credentials,
+	 * redirection or private address, so that it can't lead to a service of the local network.
+	 *
+	 * @param  string $url URL given by getAttachment()
+	 * @return array       'stream' (read from its start, deleted when closed), 'size' in bytes and 'type' (Content-Type)
+	 */
+	public static function downloadFile($url)
+	{
+		global $conf;
+
+		$parts = parse_url($url);
+		if (empty($parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
+			throw new QontoApiException('Address refused, only https addresses without port nor credentials are allowed');
+		}
+		dol_syslog(__METHOD__.' host='.$parts['host'], LOG_INFO);
+
+		// A proxy resolves the host itself. The API host is already trusted with the credentials, whatever its address
+		$pinned = array();
+		if (empty($conf->global->MAIN_PROXY_USE) && strtolower($parts['host']) !== parse_url(self::BASE_URL, PHP_URL_HOST)) {
+			$addresses = array_merge((array) gethostbynamel($parts['host']), array_column((array) @dns_get_record($parts['host'], DNS_AAAA), 'ipv6'));
+			foreach (array_filter($addresses) as $address) {
+				if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+					throw new QontoApiException('Address refused, '.$parts['host'].' is on a private network ('.$address.')');
+				}
+				$pinned[] = $address;
+			}
+			if (empty($pinned)) {
+				throw new QontoApiException('Address refused, '.$parts['host'].' can not be resolved');
+			}
+		}
+
+		$tooLarge = false;
+		$size = 0;
+		// Kept in memory up to 2 MB, then in a temporary file: nothing is written in the documents before the checks
+		$stream = fopen('php://temp', 'w+b');
+
+		$ch = curl_init($url);
+		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 120);
+		self::setProxy($ch);
+		if (!empty($pinned)) {
+			// Otherwise curl would ask the DNS again, and could get another address than the ones just checked
+			curl_setopt($ch, CURLOPT_RESOLVE, array($parts['host'].':443:'.implode(',', $pinned)));
+		}
+		// Counted while reading, as the size announced by the server can be missing or wrong
+		curl_setopt($ch, CURLOPT_WRITEFUNCTION, function ($ch, $data) use ($stream, &$size, &$tooLarge) {
+			$size += strlen($data);
+			if ($size > self::MAX_FILE_SIZE) {
+				$tooLarge = true;
+				return 0;
+			}
+			return fwrite($stream, $data);
+		});
+
+		$done = curl_exec($ch);
+		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
+		$curlError = curl_error($ch);
+		curl_close($ch);
+
+		if ($tooLarge) {
+			throw new QontoApiException('File larger than '.self::MAX_FILE_SIZE.' bytes', self::FILE_TOO_LARGE);
+		}
+		if ($done === false || $httpCode !== 200) {
+			throw new QontoApiException($url.' : '.($done === false ? $curlError : 'HTTP '.$httpCode));
+		}
+		rewind($stream);
+
+		return array('stream' => $stream, 'size' => $size, 'type' => $type);
+	}
+
+	/**
+	 * Same proxy setup as Dolibarr's getURLContent()
+	 *
+	 * @param  resource|CurlHandle $ch Curl handle
+	 * @return void
+	 */
+	private static function setProxy($ch)
+	{
+		global $conf;
+
+		if (!empty($conf->global->MAIN_PROXY_USE)) {
+			curl_setopt($ch, CURLOPT_PROXY, $conf->global->MAIN_PROXY_HOST.':'.$conf->global->MAIN_PROXY_PORT);
+			if (!empty($conf->global->MAIN_PROXY_USER)) {
+				curl_setopt($ch, CURLOPT_PROXYUSERPWD, $conf->global->MAIN_PROXY_USER.':'.$conf->global->MAIN_PROXY_PASS);
+			}
+		}
+	}
+
+	/**
 	 * Send a GET request to the Qonto API and decode the JSON response
 	 *
 	 * @param  string $path       Path below BASE_URL
@@ -145,8 +250,6 @@ class QontoApiClient
 	 */
 	private function get($path, $parameters = array())
 	{
-		global $conf;
-
 		if (empty($this->login) || empty($this->secretKey)) {
 			throw new QontoApiException('Qonto credentials are not set');
 		}
@@ -171,13 +274,7 @@ class QontoApiClient
 			'Authorization: '.$this->login.':'.$this->secretKey,
 			'Accept: application/json',
 		));
-		// Same proxy setup as Dolibarr's getURLContent()
-		if (!empty($conf->global->MAIN_PROXY_USE)) {
-			curl_setopt($ch, CURLOPT_PROXY, $conf->global->MAIN_PROXY_HOST.':'.$conf->global->MAIN_PROXY_PORT);
-			if (!empty($conf->global->MAIN_PROXY_USER)) {
-				curl_setopt($ch, CURLOPT_PROXYUSERPWD, $conf->global->MAIN_PROXY_USER.':'.$conf->global->MAIN_PROXY_PASS);
-			}
-		}
+		self::setProxy($ch);
 
 		$body = curl_exec($ch);
 		$httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
