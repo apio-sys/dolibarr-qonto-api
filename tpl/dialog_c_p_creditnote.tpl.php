@@ -273,7 +273,7 @@ $('#socid_ajax_provider_invoices').change(function() {
 				}
 				
 				if (!isJson){
-					$( ".errorText" ).append(obj.message);
+					$( ".errorText" ).append(document.createTextNode(data));
 				}else{
 				
 					$( "#payment_creditnote_form" ).html(obj.message);

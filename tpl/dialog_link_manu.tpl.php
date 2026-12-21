@@ -206,7 +206,7 @@ $('#dialog_link_manu').find('select[name="link_type"]').change(function() {
 				}
 				
 				if (!isJson){
-					$( ".errorText" ).append(data);
+					$( ".errorText" ).append(document.createTextNode(data));
 				}else{
 				
 					console.log(obj);

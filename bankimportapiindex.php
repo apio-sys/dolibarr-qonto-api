@@ -485,7 +485,7 @@ if(empty($bankApiObject->transaction)){
 					}
 					
 					if (!isJson){
-						$( ".errorText" ).append(data);
+						$( ".errorText" ).append(document.createTextNode(data));
 					}else{
 					
 						if(obj.error == 0){
