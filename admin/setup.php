@@ -170,9 +170,9 @@ if ($action == 'edit')
 	foreach ($arrayofparameters as $key => $val){
 		
 		if($key == 'BANKIMPORTAPI_ID_PROJET_DEFAUT'){
-			if($conf->global->$key){
+			if(getDolGlobalInt($key)){
 				$objProject = new Project($db);
-				$objProject->fetch($conf->global->$key);
+				$objProject->fetch(getDolGlobalInt($key));
 				$tempValue = $objProject->ref;
 			}else{
 				$tempValue = '';
@@ -182,14 +182,14 @@ if ($action == 'edit')
 			$tempHelp = $langs->trans('HelpDefautProjet');
 			
 		}elseif($key == 'BANKIMPORTAPI_DEFAUT_VAT'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:20;
+			$tempValue = getDolGlobalString($key) ?: 20;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('DefautVAT');
 			$tempHelp = $langs->trans('HelpDefautVAT');
 			
 		}elseif($key == 'BANKIMPORTAPI_ALLOW_FILES_TRANSFERT'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
+			$tempValue = getDolGlobalString($key) ?: 0;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('AllowFileTransfertFromQonto');
@@ -204,28 +204,28 @@ if ($action == 'edit')
 			$tempHelp = $langs->trans('HelpAllowCreateElements');
 
 		}elseif($key == 'BANKIMPORTAPI_GENERATE_UNIQUE_REF'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
+			$tempValue = getDolGlobalString($key) ?: 0;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('GenerateUniqueRef');
 			$tempHelp = $langs->trans('HelpGenerateUniqueRef');
 			
 		}elseif($key == 'BANKIMPORTAPI_PERIOD_SHOWED_DAYS'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
+			$tempValue = getDolGlobalString($key) ?: 0;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('Period');
 			$tempHelp = $langs->trans('HowManyDaysToShow');
 
 		}elseif($key == 'BANKIMPORTAPI_HIDE_VAT_WARNING'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
+			$tempValue = getDolGlobalString($key) ?: 0;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('HideVatWarning');
 			$tempHelp = $langs->trans('Put1ToHideVatWarning');
 
 		}elseif($key == 'BANKIMPORTAPI_DEV_MODE'){
-			$tempValue = ($conf->global->$key)?$conf->global->$key:0;
+			$tempValue = getDolGlobalString($key) ?: 0;
 			$modeSelect = '';
 			$tempInput = '<input type="number" name="'.$key.'"  class="flat '.(empty($val['css'])?'minwidth100':$val['css']).'" value="' . bankimportapiEscape($tempValue) . '">';
 			$tempTitre = $langs->trans('DebugMode');
@@ -250,7 +250,7 @@ if ($action == 'edit')
 			if ($modeSelect == 'projet'){
 				$formproject = new FormProjets($db);
 				// -1 = all projects; closed ones are hidden like in the import dialogs
-				$formproject->select_projects(-1, $conf->global->$key, $key, 0, 0, 1, 1);
+				$formproject->select_projects(-1, getDolGlobalString($key), $key, 0, 0, 1, 1);
 			}else{
 				print $tempInput;
 			}

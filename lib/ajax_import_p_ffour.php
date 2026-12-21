@@ -173,7 +173,7 @@ if (!$retour['error'])
 	$transactionLevel = $db->transaction_opened;
 	$db->begin();
 
-	if($conf->global->BANKIMPORTAPI_DEV_MODE == 2){
+	if(getDolGlobalInt('BANKIMPORTAPI_DEV_MODE') == 2){
 		$retour['error']++;
 	}
 
