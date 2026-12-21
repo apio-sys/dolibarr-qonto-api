@@ -740,6 +740,7 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 		return $retour;
 	}
 
+	$message = '';
 	try {
 		$listed = bankimportapiListedAttachments($bankId, $transactionLine);
 		$message = $listed['message'];
@@ -758,7 +759,7 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 	} catch (Throwable $e) {
 		// The import is committed: without an answer, the page would show it as failed and the user would try again
 		dol_syslog(__FUNCTION__.' '.get_class($e).': '.$e->getMessage(), LOG_ERR);
-		$message = $langs->trans("AttachmentsCopyInterrupted").'<br>';
+		$message .= $langs->trans("AttachmentsCopyInterrupted").'<br>';
 	}
 	if ($message !== '') {
 		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$message;
@@ -1067,74 +1068,88 @@ function transferFiles($bankId,$object,$listOfIdsAttachement){
 	$written = 0;
 	$destfull = '';
 	foreach (array_unique($listOfIdsAttachement) as $id) {
-		// The URL expires: it is asked just before the download, which can be long for the files before this one
-		$url = $bankobject->getFile($bankId, $id);
-		if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-			$refuse($id.' : '.($bankobject->errorMsg !== '' ? $bankobject->errorMsg : 'Attachment URL not available'));
-			continue;
-		}
-		$urlName = dol_basename(strtok($url, '?'));
-		// Checked before the download too, which a refused extension does not need
-		if (bankimportapiAttachmentName($url) === '') {
-			$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
-			continue;
-		}
-
-		$maxSize = min(QontoApiClient::MAX_FILE_SIZE, $maxTotal - $total);
-		if ($maxSize <= 0) {
-			$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
-			continue;
-		}
-		$received = 0;
+		$file = null;
 		try {
-			$file = QontoApiClient::downloadFile($url, $maxSize, $received);
-		} catch (QontoApiException $e) {
-			if ($e->getCode() != QontoApiClient::FILE_TOO_LARGE) {
-				$refuse($langs->transnoentitiesnoconv("AttachmentDownloadFailed", $urlName, $e->getMessage()));
-			} elseif ($maxSize < QontoApiClient::MAX_FILE_SIZE) {
-				$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
-			} else {
-				$refuse($langs->transnoentitiesnoconv("AttachmentTooLarge", $urlName, $maxSize / 1048576));
+			// The URL expires: it is asked just before the download, which can be long for the files before this one
+			$url = $bankobject->getFile($bankId, $id);
+			if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+				$refuse($id.' : '.($bankobject->errorMsg !== '' ? $bankobject->errorMsg : 'Attachment URL not available'));
+				continue;
 			}
-			continue;
-		} finally {
-			// A failed download has used the network too
-			$total += $received;
-		}
+			$urlName = dol_basename(strtok($url, '?'));
+			// Checked before the download too, which a refused extension does not need
+			if (bankimportapiAttachmentName($url) === '') {
+				$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
+				continue;
+			}
 
-		// A storage server gives a generic type to a file stored without one: Qonto knows the real one
-		$type = bankimportapiMediaType($file['type']);
-		if (in_array($type, array('', 'application/octet-stream', 'binary/octet-stream'), true)) {
-			$type = bankimportapiMediaType($bankobject->fileContentType);
-		}
-		$name = bankimportapiAttachmentName($url, $type, (string) fread($file['stream'], 1024));
-		if ($name === '') {
-			$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
-		} else {
-			$left = array();
-			foreach ($dirs as $dir) {
-				if ($written + $file['size'] > $maxWritten) {
-					$left[] = basename($dir);
-					continue;
-				}
-				dol_syslog('dolimportAPI_add_file_process upload_dir='.$dir, LOG_DEBUG);
-				if (dol_mkdir($dir) < 0) {
-					$refuse('Error using function dol_mkdir with parameter: '.$dir);
-					continue;
-				}
-				$written += $file['size'];
-				$path = bankimportapiStoreAttachment($file['stream'], $file['size'], $dir, $name);
-				if ($path === '') {
-					$refuse($name.' : '.$langs->transnoentitiesnoconv("ErrorFileNotUploaded"));
+			$maxSize = min(QontoApiClient::MAX_FILE_SIZE, $maxTotal - $total);
+			if ($maxSize <= 0) {
+				$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
+				continue;
+			}
+			$received = 0;
+			try {
+				$file = QontoApiClient::downloadFile($url, $maxSize, $received);
+			} catch (QontoApiException $e) {
+				if ($e->getCode() != QontoApiClient::FILE_TOO_LARGE) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentDownloadFailed", $urlName, $e->getMessage()));
+				} elseif ($maxSize < QontoApiClient::MAX_FILE_SIZE) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
 				} else {
-					$destfull = $path;
+					$refuse($langs->transnoentitiesnoconv("AttachmentTooLarge", $urlName, $maxSize / 1048576));
+				}
+				continue;
+			} finally {
+				// A failed download has used the network too
+				$total += $received;
+			}
+
+			// A storage server gives a generic type to a file stored without one: Qonto knows the real one
+			$type = bankimportapiMediaType($file['type']);
+			if (in_array($type, array('', 'application/octet-stream', 'binary/octet-stream'), true)) {
+				$type = bankimportapiMediaType($bankobject->fileContentType);
+			}
+			$start = @fread($file['stream'], 1024);
+			if ($start === false) {
+				throw new RuntimeException('the temporary file can not be read');
+			}
+			$name = bankimportapiAttachmentName($url, $type, $start);
+			if ($name === '') {
+				$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
+			} else {
+				$left = array();
+				foreach ($dirs as $dir) {
+					if ($written + $file['size'] > $maxWritten) {
+						$left[] = basename($dir);
+						continue;
+					}
+					dol_syslog('dolimportAPI_add_file_process upload_dir='.$dir, LOG_DEBUG);
+					if (dol_mkdir($dir) < 0) {
+						$refuse('Error using function dol_mkdir with parameter: '.$dir);
+						continue;
+					}
+					$written += $file['size'];
+					$path = bankimportapiStoreAttachment($file['stream'], $file['size'], $dir, $name);
+					if ($path === '') {
+						$refuse($name.' : '.$langs->transnoentitiesnoconv("ErrorFileNotUploaded"));
+					} else {
+						$destfull = $path;
+					}
+				}
+				if (!empty($left)) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentsWrittenTooLarge", $name, implode(', ', $left), $maxWritten / 1048576));
 				}
 			}
-			if (!empty($left)) {
-				$refuse($langs->transnoentitiesnoconv("AttachmentsWrittenTooLarge", $name, implode(', ', $left), $maxWritten / 1048576));
+		} catch (Throwable $e) {
+			// One file must not cost the others, nor the messages already collected
+			dol_syslog(__FUNCTION__.' '.$id.' '.get_class($e).': '.$e->getMessage(), LOG_ERR);
+			$refuse($id.' : '.$langs->transnoentitiesnoconv("AttachmentsCopyInterrupted"));
+		} finally {
+			if ($file) {
+				@fclose($file['stream']);
 			}
 		}
-		fclose($file['stream']);
 	}
 
 	return $retour['error'] ? $retour : $destfull;

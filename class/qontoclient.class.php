@@ -167,7 +167,7 @@ class QontoApiClient
 
 		$size = 0;
 		$parts = parse_url($url);
-		if (empty($parts['host']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
+		if (empty($parts['host']) || empty($parts['scheme']) || strtolower($parts['scheme']) !== 'https' || isset($parts['user']) || (isset($parts['port']) && $parts['port'] != 443)) {
 			throw new QontoApiException('address refused, only https addresses without port nor credentials are allowed');
 		}
 		$host = strtolower($parts['host']);
@@ -203,7 +203,7 @@ class QontoApiClient
 					$tooLarge = true;
 					return 0;
 				}
-				return (int) fwrite($stream, $data);
+				return (int) @fwrite($stream, $data);
 			},
 		);
 		try {
@@ -217,7 +217,7 @@ class QontoApiClient
 
 			$ch = curl_init($url);
 			// Every option protects the download: none may be missing
-			if (!curl_setopt_array($ch, $options)) {
+			if (!$ch || !@curl_setopt_array($ch, $options)) {
 				throw new QontoApiException('the options of the download can not be set');
 			}
 			$done = curl_exec($ch);
@@ -231,11 +231,15 @@ class QontoApiClient
 			if ($httpCode !== 200) {
 				throw new QontoApiException('HTTP '.$httpCode);
 			}
-		} catch (QontoApiException $e) {
-			fclose($stream);
-			throw $e;
+			if (!@rewind($stream)) {
+				throw new QontoApiException('the temporary file can not be read on the server');
+			}
+			$complete = true;
+		} finally {
+			if (empty($complete)) {
+				@fclose($stream);
+			}
 		}
-		rewind($stream);
 
 		return array('stream' => $stream, 'size' => $size, 'type' => (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
 	}
@@ -248,7 +252,7 @@ class QontoApiClient
 	 */
 	private static function publicAddresses($host)
 	{
-		$found = array_filter(array_merge((array) gethostbynamel($host), array_column((array) @dns_get_record($host, DNS_AAAA), 'ipv6')));
+		$found = array_filter(array_merge((array) @gethostbynamel($host), array_column((array) @dns_get_record($host, DNS_AAAA), 'ipv6')));
 		if (empty($found)) {
 			throw new QontoApiException('address refused, '.$host.' can not be resolved');
 		}
