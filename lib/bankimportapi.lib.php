@@ -725,11 +725,12 @@ function bankimportapiImportEnd($retour, $level, $id_line, $id_bank)
  * Files can't be rolled back: they are copied once the import is committed, and a failed copy is reported
  * without undoing the import.
  *
- * @param  array        $retour          Result of the endpoint: 'error' count and 'message'
- * @param  int          $bankId          Dolibarr bank account id
- * @param  CommonObject $object          Element created or paid by the import
- * @param  array        $transactionLine Qonto transaction sent by the page
- * @return array                         $retour, with a warning when the copy failed
+ * @param  array                       $retour          Result of the endpoint: 'error' count and 'message'
+ * @param  int                         $bankId          Dolibarr bank account id
+ * @param  CommonObject|CommonObject[] $object          Element created or paid by the import, or all of them at once, so
+ *                                                      that Qonto is only asked once
+ * @param  array                       $transactionLine Qonto transaction sent by the page
+ * @return array                                        $retour, with a warning when the copy failed
  */
 function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLine)
 {
@@ -739,15 +740,85 @@ function bankimportapiCopyAttachments($retour, $bankId, $object, $transactionLin
 		return $retour;
 	}
 
-	// Fetched again because an endpoint may change the object for its answer, and the copy builds the
-	// directory from its ref
-	$object->fetch($object->id);
-	$res = transferFiles($bankId, $object, array_values((array) $transactionLine['attachment_ids']));
-	if (!empty($res['error'])) {
-		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$res['message'];
+	$message = '';
+	try {
+		$listed = bankimportapiListedAttachments($bankId, $transactionLine);
+		$message = $listed['message'];
+		if (!empty($listed['ids'])) {
+			$elements = array();
+			foreach (is_array($object) ? $object : array($object) as $element) {
+				$label = empty($element->ref) ? $element->id : $element->ref;
+				// Fetched again because an endpoint may change the object for its answer, and the copy builds the
+				// directory from its ref
+				if ($element->fetch($element->id) > 0) {
+					$elements[] = $element;
+				} else {
+					$message .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentsElementUnreadable", $label)).'<br>';
+				}
+			}
+			$res = empty($elements) ? array() : transferFiles($bankId, $elements, $listed['ids']);
+			if (!empty($res['error'])) {
+				$message .= $res['message'];
+			}
+		}
+	} catch (Throwable $e) {
+		// The import is committed: without an answer, the page would show it as failed and the user would try again
+		dol_syslog(__FUNCTION__.' '.get_class($e).': '.$e->getMessage(), LOG_ERR);
+		$message .= $langs->trans("AttachmentsCopyInterrupted").'<br>';
+	}
+	if ($message !== '') {
+		$retour['message'] .= '<br>'.$langs->trans("AttachmentsNotCopied").' '.$message;
 	}
 
 	return $retour;
+}
+
+/**
+ * Attachments asked by the page that Qonto lists for the imported transaction
+ *
+ * The ids come from the browser and the API key reads every attachment of the organization, so they are only kept
+ * when Qonto itself gives them for this transaction. Qonto can't be asked for a transaction by its transaction_id:
+ * the account is listed around the settlement date sent by the page. A wrong date only makes the transaction missing.
+ *
+ * @param  int   $bankId          Dolibarr bank account id
+ * @param  array $transactionLine Qonto transaction sent by the page
+ * @return array                  'ids' to copy, and 'message' (HTML) about the ones left out, empty if none
+ */
+function bankimportapiListedAttachments($bankId, $transactionLine)
+{
+	global $db, $langs;
+
+	dol_include_once('/bankimportapi/class/bankapi.class.php');
+
+	$settledAt = empty($transactionLine['settled_at']) ? 0 : (int) $transactionLine['settled_at'];
+	$bankobject = new bankApi($db);
+	$bankobject->getBankDatas($bankId, $settledAt - 60, $settledAt + 60);
+	// Not found is not the same as not listed: only the last one says something about the attachment
+	$id = $transactionLine['transaction_id'];
+	$message = '';
+	if (!empty($bankobject->error)) {
+		// The answer of the API is not made for the user, and may hold an address
+		dol_syslog(__FUNCTION__.' '.$bankobject->errorMsg, LOG_ERR);
+		$message = $langs->transnoentitiesnoconv("AttachmentsLookupFailed");
+	} elseif (!isset($bankobject->transaction[$id])) {
+		$message = $langs->transnoentitiesnoconv($bankobject->transactionsTruncated ? "AttachmentsLookupTruncated" : "AttachmentsTransactionNotFound");
+	}
+	if ($message !== '') {
+		return array('ids' => array(), 'message' => dol_escape_htmltag($message).'<br>');
+	}
+
+	$known = (array) $bankobject->transaction[$id]['attachment_ids'];
+	$result = array('ids' => array(), 'message' => '');
+	foreach (array_unique((array) $transactionLine['attachment_ids'], SORT_REGULAR) as $attachmentId) {
+		if (in_array($attachmentId, $known, true)) {
+			$result['ids'][] = $attachmentId;
+		} else {
+			$name = is_string($attachmentId) ? $attachmentId : json_encode($attachmentId);
+			$result['message'] .= dol_escape_htmltag($langs->transnoentitiesnoconv("AttachmentNotOfTransaction", $name)).'<br>';
+		}
+	}
+
+	return $result;
 }
 
 /**
@@ -812,129 +883,284 @@ function bankimportapiVatRate($amountExcl, $vatAmount, $rates = null)
 }
 
 
-//Transfert Qonto Files to Dolibarr
+/**
+ * Media type of a Content-Type, without its parameters (charset, name...)
+ *
+ * @param  string $contentType Content-Type
+ * @return string              Media type in lower case, empty if none
+ */
+function bankimportapiMediaType($contentType)
+{
+	return strtolower(trim(explode(';', $contentType)[0]));
+}
+
+/**
+ * Name of a stored attachment, from its URL and its type
+ *
+ * The name is the one of the URL, cleaned as the core does. The files are limited to the formats of a receipt, since
+ * Dolibarr serves the documents to the browser: PDF, PNG and JPEG are the ones Qonto documents for its attachments,
+ * and GIF is as harmless.
+ *
+ * @param  string      $url   URL of the file
+ * @param  string|null $type  Media type of the file, null before the download, when only the extension can be checked
+ * @param  string      $start First bytes of the file, 1024 unless it is shorter: PDF readers look for the header there
+ * @return string             File name, empty when the extension, the type or the content is refused, or when they don't match
+ */
+function bankimportapiAttachmentName($url, $type = null, $start = '')
+{
+	// Extension => media types, and how the content starts. The PDF readers accept other bytes before the header, which
+	// some producers write: refusing them would leave out valid receipts
+	$formats = array(
+		'pdf' => array(array('application/pdf'), '/%PDF-/'),
+		'png' => array(array('image/png'), '/^\x89PNG\r\n\x1A\n/'),
+		'jpg' => array(array('image/jpeg', 'image/jpg'), '/^\xFF\xD8\xFF/'),
+		'jpeg' => array(array('image/jpeg', 'image/jpg'), '/^\xFF\xD8\xFF/'),
+		'gif' => array(array('image/gif'), '/^GIF8[79]a/'),
+	);
+
+	$info = pathinfo(dol_basename(strtok($url, '?')));
+	$extension = isset($info['extension']) ? strtolower($info['extension']) : '';
+	if ($extension !== '' && !isset($formats[$extension])) {
+		return '';
+	}
+	if ($type !== null) {
+		if ($extension === '') {
+			// Without an extension, the file would have no type at all once in the documents
+			$names = array('application/pdf' => 'pdf', 'image/png' => 'png', 'image/jpeg' => 'jpg', 'image/jpg' => 'jpg', 'image/gif' => 'gif');
+			$extension = isset($names[$type]) ? $names[$type] : '';
+		}
+		// The type is only what the server says: the content must agree
+		if ($extension === '' || !in_array($type, $formats[$extension][0], true) || !preg_match($formats[$extension][1], $start)) {
+			return '';
+		}
+	}
+
+	// We apply dol_string_nohtmltag also to clean file names (this remove duplicate spaces) because
+	// this function is also applied when we make try to download file (by the GETPOST(filename, 'alphanohtml') call).
+	return dol_string_nohtmltag(dol_sanitizeFileName($info['filename'].($extension !== '' ? '.'.$extension : '')));
+}
+
+/**
+ * Directory of the documents of an element
+ *
+ * @param  CommonObject $object Element created or paid by the import
+ * @return string               Full path, empty when the attachments can't go to this kind of element
+ */
+function bankimportapiAttachmentDir($object)
+{
+	global $conf;
+
+	switch ($object->element) {
+		case 'invoice_supplier':
+			$object->fetch_thirdparty();
+			return $conf->fournisseur->facture->dir_output.'/'.get_exdir($object->id, 2, 0, 0, $object, 'invoice_supplier').dol_sanitizeFileName($object->ref);
+		case 'facture':
+			return $conf->facture->dir_output.'/'.dol_sanitizeFileName($object->ref);
+		case 'salary':
+			return $conf->salaries->dir_output.'/'.dol_sanitizeFileName($object->id);
+		case 'tva':
+			return $conf->tax->dir_output.'/vat/'.dol_sanitizeFileName($object->ref);
+		case 'chargesociales':
+			return $conf->tax->dir_output.'/'.dol_sanitizeFileName($object->ref);
+		default:
+			return '';
+	}
+}
+
+/**
+ * Store a downloaded file in the documents of an element
+ *
+ * An existing document is never replaced: the same file is kept as it is, and another file of the same name is
+ * stored beside it, with a number (name-2.pdf). The complete file gets its name in one step, by a hard link: unlike
+ * rename(), link() fails when the name is taken. Where the disk or PHP does not allow it, nothing is stored.
+ *
+ * @param  resource $stream File
+ * @param  int      $size   Size of the file, in bytes
+ * @param  string   $dir    Directory, which exists
+ * @param  string   $name   File name, already cleaned
+ * @return string           Full path of the document, empty on failure, which leaves nothing behind
+ */
+function bankimportapiStoreAttachment($stream, $size, $dir, $name)
+{
+	// The warnings of the file functions would come before the JSON answer: they are silenced, and logged at the end
+	error_clear_last();
+	$temporary = $dir.'/.bankimportapi-'.bin2hex(random_bytes(8)).'.part';
+	$handle = @fopen($temporary, 'xb');
+	$stored = '';
+	if ($handle) {
+		try {
+			$written = @rewind($stream) ? @stream_copy_to_stream($stream, $handle) : false;
+			$closed = @fclose($handle);
+			$handle = null;
+			clearstatcache();
+			if ($closed && $written === $size && @filesize($temporary) === $size && function_exists('link')) {
+				$hash = @hash_file('sha256', $temporary);
+				$info = pathinfo($name);
+				$number = 1;
+				do {
+					$path = $dir.'/'.$info['filename'].($number > 1 ? '-'.$number : '').'.'.$info['extension'];
+					$number++;
+					$same = $hash !== false && is_file($path) && @filesize($path) === $size && @hash_file('sha256', $path) === $hash;
+					if ($same || @link($temporary, $path)) {
+						$stored = $path;
+					}
+					// Taken by another document, otherwise the link is not possible here
+				} while ($stored === '' && file_exists($path));
+			}
+		} finally {
+			if ($handle) {
+				@fclose($handle);
+			}
+			if (!@unlink($temporary)) {
+				dol_syslog(__FUNCTION__.' temporary file left: '.$temporary, LOG_WARNING);
+			}
+		}
+	}
+	if ($stored === '') {
+		$error = error_get_last();
+		dol_syslog(__FUNCTION__.' '.$name.' not stored in '.$dir.': '.($error ? $error['message'] : 'incomplete copy, or link() not available'), LOG_ERR);
+	}
+
+	return $stored;
+}
+
+
+/**
+ * Transfert Qonto Files to Dolibarr
+ *
+ * Each file is downloaded once, whatever the number of elements. A file that is refused or can't be downloaded does
+ * not stop the others.
+ *
+ * @param  int                         $bankId               Dolibarr bank account id
+ * @param  CommonObject|CommonObject[] $object               Element, or elements, that receive the files
+ * @param  string[]                    $listOfIdsAttachement Qonto attachment ids
+ * @return array|string                                      Path of the last file, or 'error' count and 'message' (HTML)
+ */
 function transferFiles($bankId,$object,$listOfIdsAttachement){
 	global $db,$conf, $langs;
 
+	// 5 attachments, the most Qonto keeps on a transaction, of 15 MB, the size it documents for them
+	$maxTotal = 5 * 15 * 1048576;
+	// The same file goes to every invoice paid: twice the download, so that a receipt of 15 MB still goes to 10 of them
+	$maxWritten = 2 * $maxTotal;
+
 	// The failure branches below add to it: the callers read $res['error'] and $res['message']
 	$retour = array('error' => 0, 'message' => '');
+	$refuse = function ($message) use (&$retour) {
+		$retour['error']++;
+		$retour['message'] .= dol_escape_htmltag($message).'<br>';
+	};
 
-	//GetListOf URL from id attachement
 	dol_include_once('/bankimportapi/class/bankapi.class.php');
-	$bankobject = new bankApi($db);	
-	$listOfLinks = array();
+	dol_include_once('/core/lib/files.lib.php');
 
-	foreach($listOfIdsAttachement as $k=>$v){
-
-		$result = $bankobject->getFile($bankId,$v);
-
-		if (filter_var($result, FILTER_VALIDATE_URL) != FALSE) {
-			$listOfLinks[] = $result;
+	$dirs = array();
+	foreach (is_array($object) ? $object : array($object) as $element) {
+		$dir = is_object($element) ? bankimportapiAttachmentDir($element) : '';
+		if ($dir === '') {
+			$refuse('Impossible to upload the file, The object is not an valide modulepart');
+		} else {
+			$dirs[] = $dir;
 		}
 	}
+	if (empty($dirs)) {
+		return $retour;
+	}
+	if (empty($listOfIdsAttachement)) {
+		$refuse('Empty object or list of url');
+	}
 
-	if (is_array($listOfLinks) && !empty($listOfLinks) && is_object($object))
-	{
-		
-		dol_include_once('/core/lib/files.lib.php');
+	$bankobject = new bankApi($db);
+	$total = 0;
+	$written = 0;
+	$destfull = '';
+	foreach (array_unique($listOfIdsAttachement) as $id) {
+		$file = null;
+		try {
+			// The URL expires: it is asked just before the download, which can be long for the files before this one
+			$url = $bankobject->getFile($bankId, $id);
+			if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+				dol_syslog(__FUNCTION__.' '.$id.' no address: '.$bankobject->errorMsg, LOG_ERR);
+				$refuse($langs->transnoentitiesnoconv("AttachmentAddressMissing", $id));
+				continue;
+			}
+			$urlName = dol_basename(strtok($url, '?'));
+			// Checked before the download too, which a refused extension does not need
+			if (bankimportapiAttachmentName($url) === '') {
+				$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
+				continue;
+			}
 
-		if($object->element == 'invoice_supplier'){			
-			$object->fetch_thirdparty();
-			$ref = dol_sanitizeFileName($object->ref);
-			$upload_dir = $conf->fournisseur->facture->dir_output.'/'.get_exdir($object->id, 2, 0, 0, $object, 'invoice_supplier').$ref;
-			
-		}elseif($object->element == 'facture'){
-			$object->fetch_thirdparty();
-			$upload_dir = $conf->facture->dir_output."/".dol_sanitizeFileName($object->ref);
+			$maxSize = min(QontoApiClient::MAX_FILE_SIZE, $maxTotal - $total);
+			if ($maxSize <= 0) {
+				$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
+				continue;
+			}
+			$received = 0;
+			try {
+				$file = QontoApiClient::downloadFile($url, $maxSize, $received);
+			} catch (QontoApiException $e) {
+				if ($e->getCode() != QontoApiClient::FILE_TOO_LARGE) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentDownloadFailed", $urlName, $e->getMessage()));
+				} elseif ($maxSize < QontoApiClient::MAX_FILE_SIZE) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentsTotalTooLarge", $urlName, $maxTotal / 1048576));
+				} else {
+					$refuse($langs->transnoentitiesnoconv("AttachmentTooLarge", $urlName, $maxSize / 1048576));
+				}
+				continue;
+			} finally {
+				// A failed download has used the network too
+				$total += $received;
+			}
 
-		}elseif($object->element == 'salary'){
-			$upload_dir = $conf->salaries->dir_output.'/'.dol_sanitizeFileName($object->id);
-			
-		}elseif($object->element == 'tva'){
-			$upload_dir = $conf->tax->dir_output.'/vat/'.dol_sanitizeFileName($object->ref);
-
-		}elseif($object->element == 'chargesociales'){
-			$upload_dir = $conf->tax->dir_output.'/'.dol_sanitizeFileName($object->ref);
-
-		}else{
-			$retour['error']++;
-			$retour['message'] .= 'Impossible to upload the file, The object is not an valide modulepart<br>';
-			return $retour;
-		}
-
-		dol_syslog('dolimportAPI_add_file_process upload_dir='.$upload_dir, LOG_DEBUG);
-		
-		if(empty($retour['error'])){
-			foreach($listOfLinks as $key=>$val){
-				
-				//Check if the file exist
-				if (@fopen($val, 'r')){
-					
-					if (dol_mkdir($upload_dir) >= 0)
-					{
-						$nbok = 0;
-
-						// Define $destfull (path to file including filename) and $destfile (only filename)
-						$destfile=dol_basename($val);
-						$destfile=strtok($destfile,'?');
-						
-						$destfull=$upload_dir . "/" . $destfile;
-
-						// dol_sanitizeFileName the file name and lowercase extension
-						$info = pathinfo($destfull);
-						$destfull = $info['dirname'].'/'.dol_sanitizeFileName($info['filename'].($info['extension']!='' ? ('.'.strtolower($info['extension'])) : ''));
-						$info = pathinfo($destfile);
-
-						$destfile = dol_sanitizeFileName($info['filename'].($info['extension']!='' ? ('.'.strtolower($info['extension'])) : ''));
-
-						// We apply dol_string_nohtmltag also to clean file names (this remove duplicate spaces) because
-						// this function is also applied when we make try to download file (by the GETPOST(filename, 'alphanohtml') call).
-						$destfile = dol_string_nohtmltag($destfile);
-						$destfull = dol_string_nohtmltag($destfull);
-
-						$resupload = file_put_contents( $destfull,file_get_contents($val));
-
-						if($resupload){
-							$nbok++;
-
-						}else{
-							$retour['error']++;
-							$retour['message'] .= $langs->trans("ErrorFileNotUploaded").'<br>';
-							return $retour;
-						}
-
-					}else{
-						$retour['error']++;
-						$retour['message'] .= 'Error using function dol_mkdir with parameter: '.dol_escape_htmltag($upload_dir);
-						return $retour;
-
+			// A storage server gives a generic type to a file stored without one: Qonto knows the real one
+			$type = bankimportapiMediaType($file['type']);
+			if (in_array($type, array('', 'application/octet-stream', 'binary/octet-stream'), true)) {
+				$type = bankimportapiMediaType($bankobject->fileContentType);
+			}
+			$start = @fread($file['stream'], 1024);
+			if ($start === false) {
+				throw new RuntimeException('the temporary file can not be read');
+			}
+			$name = bankimportapiAttachmentName($url, $type, $start);
+			if ($name === '') {
+				$refuse($langs->transnoentitiesnoconv("AttachmentTypeRefused", $urlName));
+			} else {
+				$left = array();
+				foreach ($dirs as $dir) {
+					if ($written + $file['size'] > $maxWritten) {
+						$left[] = basename($dir);
+						continue;
 					}
-
-				}else{
-					$errArray = error_get_last();
-					$errString = implode(' - ',$errArray);
-
-					$retour['error']++;
-					$retour['message'] .= 'ERROR using function @fopen : </br></br>'.dol_escape_htmltag($errString);
-					return $retour;
-
+					dol_syslog('dolimportAPI_add_file_process upload_dir='.$dir, LOG_DEBUG);
+					if (dol_mkdir($dir) < 0) {
+						$refuse('Error using function dol_mkdir with parameter: '.$dir);
+						continue;
+					}
+					$written += $file['size'];
+					$path = bankimportapiStoreAttachment($file['stream'], $file['size'], $dir, $name);
+					if ($path === '') {
+						$refuse($langs->transnoentitiesnoconv("AttachmentNotStored", $name));
+					} else {
+						$destfull = $path;
+					}
+				}
+				if (!empty($left)) {
+					$refuse($langs->transnoentitiesnoconv("AttachmentsWrittenTooLarge", $name, implode(', ', $left), $maxWritten / 1048576));
 				}
 			}
+		} catch (Throwable $e) {
+			// One file must not cost the others, nor the messages already collected
+			dol_syslog(__FUNCTION__.' '.$id.' '.get_class($e).': '.$e->getMessage(), LOG_ERR);
+			$refuse($id.' : '.$langs->transnoentitiesnoconv("AttachmentsCopyInterrupted"));
+		} finally {
+			if ($file) {
+				@fclose($file['stream']);
+			}
 		}
-	}else{
-		$retour['error']++;
-		$retour['message'] .= 'Empty object or list of url<br>';
-		return $retour;
 	}
-	
-	if($retour['error']){
-		return $retour;
 
-	}else{
-		return $destfull;
-		
-	}
-	
+	return $retour['error'] ? $retour : $destfull;
 }
 
 
