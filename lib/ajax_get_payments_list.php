@@ -37,7 +37,7 @@ dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies'));
 
 
-$link_type = GETPOST('link_type', 'alpha');
+$link_type = GETPOST('link_type', 'aZ09');
 
 $transactionLine = json_decode($_POST['transactionLine'], true);
 
@@ -70,11 +70,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 if (empty($link_type)){
 	$retour['error']++;
@@ -187,13 +188,20 @@ if(empty($retour['error'])){
 		$resql = $db->query($sql);
 		if ($resql)
 		{
-			$num = $db->num_rows($resql);
+			// Only the payments the user may link: ajax_link_manu.php refuses the others
+			$payments = array();
+			while ($obj = $db->fetch_object($resql)) {
+				if (bankimportapiPaymentAllowed($link_type, $obj->rowid)) {
+					$payments[] = $obj;
+				}
+			}
+			$num = count($payments);
 			
 			$htmlList .= '<td class="titlefield"><span class="fieldrequired">'.$langs->trans("Payment").'</span></td>';
 			
 			if ($num == 1){
 				
-				$obj = $db->fetch_object($resql);
+				$obj = $payments[0];
 
 				$sign = $obj->sens ? '' : '- ';
 				
@@ -211,7 +219,7 @@ if(empty($retour['error'])){
 				while ($i < $num)
 				{
 					
-					$obj = $db->fetch_object($resql);
+					$obj = $payments[$i];
 
 					$sign = $obj->sens ? '' : '-';
 					

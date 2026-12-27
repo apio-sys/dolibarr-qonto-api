@@ -53,7 +53,7 @@ $langs->loadLangs(array("bankimportapi@bankimportapi", "other", "bills"));
 
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 $bank_rappro = GETPOST('bank_rappro', 'int');
 
 
@@ -70,17 +70,17 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $ref_element = $formTab['ref_element'];
 $datefacturation = (!empty($formTab['datefacturationfclient']) && strlen($formTab['datefacturationfclient']) == 10)?convertDatePost($formTab['datefacturationfclient']):'';
-$projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
+$projectid = (empty($conf->projet->enabled))?null:(int) $formTab['projectid'];
 $label = $formTab['label'];
 $montant_ht = $formTab['montant_ht'];
 $montant_tva = $formTab['montant_tva'];
-$socid = $formTab['socid_fclient'];
+$socid = (int) $formTab['socid_fclient'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
 $cond_reglement_id = $formTab['cond_reglement_id'];
 
 if($formTab['detail_type'] == "product"){
-	$idprod = $formTab['idprod'];
+	$idprod = (int) $formTab['idprod'];
 	$detail_achat = '';
 	
 }else{
@@ -92,10 +92,7 @@ if($formTab['detail_type'] == "product"){
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 if(!empty($bank_rappro) && empty($releve)){
 	$retour['error']++;
@@ -122,11 +119,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 if (!validateDate($datefacturation)){
 	$retour['error']++;
@@ -138,31 +136,31 @@ if (empty($ref_element)){
 	$retour['message'] .= $langs->trans("EmptyRefElement").'<br>';
 }
 
-if(empty($idprod) && empty($detail_achat)){
+if ($idprod > 0 ? !bankimportapiInEntity('product', 'product', $idprod) : empty($detail_achat)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("EmptyidLineDetails").'<br>';
 }
 
-if ($socid < 1){
+if (!bankimportapiThirdpartyAllowed($socid)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("CustomerNotValid").'<br>';
 }
 
 if ($montant_tva == "" || $montant_tva == 'auto'){
 	$montant_ht = str_replace(',','.',$montant_ht);
-	$montant_ht = floatval($montant_ht);
-	if (empty($montant_ht) || !is_double($montant_ht) || $montant_ht < 0){
+	if (!is_numeric($montant_ht) || $montant_ht <= 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 	}
+	$montant_ht = floatval($montant_ht);
 	$montant_tva = $montant_ttc - $montant_ht;
 }else{
 	$montant_tva = str_replace(',','.',$montant_tva);
-	$montant_tva = floatval($montant_tva);
-	if (!is_double($montant_tva) || $montant_tva < 0){
+	if (!is_numeric($montant_tva) || $montant_tva < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 	}
+	$montant_tva = floatval($montant_tva);
 	$montant_ht = $montant_ttc - $montant_tva;
 }
 
@@ -180,6 +178,11 @@ if($montant_tva >= $montant_ttc){
 
 //echo json_encode($retour);
 //exit();
+
+if (!empty($projectid) && !bankimportapiInEntity('projet', 'project', $projectid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("ProjectNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

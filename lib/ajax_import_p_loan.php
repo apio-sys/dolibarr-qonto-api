@@ -51,7 +51,7 @@ $now = dol_now();
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
 
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 $bank_rappro = GETPOST('bank_rappro', 'int');
 
 //echo json_encode($formTab);
@@ -68,7 +68,7 @@ $label_banque = $transactionLine['label'];
 $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
-$emprunt_id = $formTab['emprunt_id'];
+$emprunt_id = (int) $formTab['emprunt_id'];
 $amount_insurance = $formTab['amount_insurance'];
 $amount_interest = $formTab['amount_interest'];
 
@@ -81,10 +81,7 @@ $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['m
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 if(!empty($bank_rappro) && empty($releve)){
 	$retour['error']++;
@@ -111,38 +108,39 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 
 
 
-if (empty($emprunt_id) || $emprunt_id < 1){
+if (!bankimportapiInEntity('loan', 'loan', $emprunt_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("LoanNotValid").'<br>';
 }
 
 if ($amount_interest != "" && $amount_interest != 0){
 	$amount_interest = str_replace(',','.',$amount_interest);
-	$amount_interest = floatval($amount_interest);
-	if (empty($amount_interest) || !is_double($amount_interest) || $amount_interest < 0){
+	if (!is_numeric($amount_interest) || $amount_interest < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("InterestNotValid").'<br>';
 	}
+	$amount_interest = floatval($amount_interest);
 }else{
 	$amount_interest = 0;
 }
 
 if ($amount_insurance != "" && $amount_insurance != 0){
 	$amount_insurance = str_replace(',','.',$amount_insurance);
-	$amount_insurance = floatval($amount_insurance);
-	if (empty($amount_insurance) || !is_double($amount_insurance) || $amount_insurance < 0){
+	if (!is_numeric($amount_insurance) || $amount_insurance < 0){
 		$retour['error']++;
 		$retour['message'] .= $langs->trans("InsuranceNotValid").'<br>';
 	}
+	$amount_insurance = floatval($amount_insurance);
 }else{
 	$amount_insurance = 0;
 }

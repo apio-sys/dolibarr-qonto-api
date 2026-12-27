@@ -50,7 +50,7 @@ $now = dol_now();
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
 
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 
 
 //echo json_encode($transactionLine);
@@ -68,7 +68,8 @@ $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $link_type = $formTab['link_type'];
-$payment_id = $formTab['payment_id'];
+// Left empty for "no link", which has no payment
+$payment_id = empty($formTab['payment_id']) ? '' : (int) $formTab['payment_id'];
 
 
 
@@ -77,10 +78,7 @@ $payment_id = $formTab['payment_id'];
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 /*
 if (empty($mode_reglement_id)){
@@ -104,11 +102,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 
 
@@ -118,7 +117,7 @@ if (empty($link_type)){
 }
 
 
-if (empty($payment_id) && $link_type != 'no_link'){
+if ($link_type != 'no_link' && !bankimportapiPaymentAllowed($link_type, $payment_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("PaymentNotDefined").'<br>';
 }

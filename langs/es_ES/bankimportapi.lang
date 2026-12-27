@@ -127,6 +127,7 @@ NoProviderInvoice = Ninguna factura para este proveedor
 # Erreurs
 #
 EmptyBankid = Cuenta bancaria no definida
+BankAccountNotValid = Cuenta bancaria no encontrada, no permitida para su usuario o no vinculada a una API bancaria
 BankApiLoginNotSet = Falta el identificador de la API (ID API) de esta cuenta bancaria: un administrador puede indicarlo en la configuración del módulo
 BankApiKeyNotSet = Falta la clave secreta de la API (KEY API) de esta cuenta bancaria: un administrador puede indicarla en la configuración del módulo
 BankApiIbanNotSet = Esta cuenta bancaria no tiene IBAN en Dolibarr: indique el IBAN de la cuenta de Qonto en la cuenta bancaria, para mostrar las transacciones de la cuenta correcta
@@ -149,6 +150,8 @@ AmountNotNumeric = Un importe no es un número
 AmountNotEqualToInvoices = Los importes pagados (%s) difieren del importe de la transacción (%s)
 ProviderNotValid = Proveedor no válido
 CustomerNotValid = Cliente no válido
+InvoiceNotValid = Una factura no pertenece a este tercero
+ProjectNotValid = Proyecto no válido
 HTNotHigherThanTTC = Importe sin IVA > importe con IVA
 TVANotHigherThanTTC = IVA >= importe con IVA
 LoanNotValid = Préstamo no válido
@@ -160,4 +163,17 @@ TypeCodeUndefine = Tipo de impuesto no definido
 SourceInvoiceShouldBeDefined = Elija la factura que corrige el abono
 amountDoesNotFitWithExpenseReport = El importe no corresponde al informe de gastos
 TransactionAlreadyImported = Esta transacción ya está importada en esta cuenta bancaria: no se ha creado nada. Recargue la página para verla.
-AttachmentsNotCopied = La importación se ha realizado, pero los adjuntos de Qonto no se han podido copiar:
+AttachmentsNotCopied = La importación se ha realizado, pero algunos adjuntos de Qonto no se han podido copiar:
+AttachmentNotOfTransaction = %s: Qonto no indica este adjunto para la transacción
+AttachmentsLookupFailed = no se ha podido leer la transacción en Qonto, por lo que no se conocen sus adjuntos, consulte los registros de Dolibarr
+AttachmentsLookupTruncated = Qonto tiene demasiadas transacciones en esta fecha para encontrar esta, por lo que no se conocen sus adjuntos
+AttachmentsTransactionNotFound = Qonto no devuelve esta transacción en esta cuenta bancaria
+AttachmentsElementUnreadable = no se ha copiado nada en %s, que no se ha podido leer en Dolibarr
+AttachmentsCopyInterrupted = error inesperado, consulte los registros de Dolibarr
+AttachmentTypeRefused = %s: rechazado, no es un justificante de un tipo aceptado (PDF, PNG, JPEG o GIF)
+AttachmentTooLarge = %s: rechazado, el archivo supera los %s MB
+AttachmentAddressMissing = %s: Qonto no ha dado la dirección de este adjunto, consulte los registros de Dolibarr
+AttachmentsTotalTooLarge = %s: no copiado, una importación descarga como máximo %s MB de adjuntos
+AttachmentsWrittenTooLarge = %s: no copiado en %s, una importación escribe como máximo %s MB de adjuntos
+AttachmentNotStored = %s: no se ha podido guardar en los documentos, consulte los registros de Dolibarr
+AttachmentDownloadFailed = %s: la descarga ha fallado, %s

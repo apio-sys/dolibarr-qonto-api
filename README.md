@@ -73,8 +73,10 @@ Then enable **Bank API (Qonto)** in *Home > Setup > Modules/Applications*.
    - **ID API**: your Qonto API login
    - **KEY API**: your Qonto API secret key
 3. **Open it.** The account shows up in the left menu of *Banks | Cash*, and clicking it lists the Qonto transactions of the last 45 days.
-4. **Give your team access.** Grant the module permissions to the users who need them: **Read** to see the transactions, **Create/pay** to process them.
+4. **Give your team access.** Grant the module permissions to the users who need them: **Read** to see the transactions, **Create/pay** to process them. They also need the Dolibarr permission to read bank accounts, and see only the third parties their Dolibarr permissions allow.
 5. **Fine-tune (optional).** The module setup page sets the defaults: number of days shown, default project, default VAT rate, attachment transfer and whether new elements can be created.
+
+Attachments are only downloaded from the host Qonto serves them from, `qonto.s3.eu-central-1.amazonaws.com`. If Qonto moves them, the import message says that the host was refused, and names it. Once you have checked that this host really belongs to Qonto, an administrator can allow it without waiting for a new version: in *Home > Setup > Other Setup*, add the constant `BANKIMPORTAPI_ATTACHMENT_HOSTS` with the host name, or several separated by commas. They are added to the default one. Only PDF, PNG, JPEG and GIF files are copied, up to 30 MB each. An import downloads 75 MB at most, failed downloads included, and writes 150 MB at most, as an attachment is copied to every invoice paid by the transaction. A document already there is never replaced: this needs a documents directory on a disk that supports hard links, and the PHP function `link()`. If your server reaches the Internet through a proxy, set it in Dolibarr (*Home > Setup > Security*): the download of the attachments ignores the proxy variables of the environment.
 
 ## Upgrading
 
@@ -84,6 +86,8 @@ From 3.4.18, the API credentials are no longer on the bank account card but on t
 
 From 3.4.19, re-enabling the module no longer changes who holds the **Create/pay** permission. Versions 2.30 to 3.4.18 gave it to everyone with **Read** each time: check it once after the upgrade, and remove it from the users who must only see the transactions.
 
+From 3.4.22, the module refuses a user without the Dolibarr permission to read bank accounts, and the third parties a user can't see. Before the upgrade, **check** that the users of the module have these permissions.
+
 If you come from a 2.x version, read the [notes on upgrading from 2.x](#upgrading-from-2x) first.
 
 ## How it works, and what about security
@@ -91,7 +95,7 @@ If you come from a 2.x version, read the [notes on upgrading from 2.x](#upgradin
 - The module talks to Qonto's official API directly from your Dolibarr server, over HTTPS with certificate checks. Nothing goes through a third-party service, and it bundles no third-party libraries.
 - It only **reads** from Qonto (transactions, account details and attachments). It never sends payments or changes anything on your Qonto account. Everything it creates is in Dolibarr.
 - The API credentials are kept in a table of the module, with the secret key encrypted. Only administrators can change them, and the key is never shown again, nor returned by Dolibarr's REST API.
-- What users can do is controlled by the module's Dolibarr permissions.
+- What users can do is controlled by the module's Dolibarr permissions, within their permissions on bank accounts and third parties.
 
 Found a security issue? Please report it privately through [GitHub's security advisories](https://github.com/apio-sys/dolibarr-qonto-api/security/advisories/new) instead of opening a public issue.
 
@@ -130,7 +134,7 @@ The fork concentrates on Qonto: CSV import was removed, all third-party code rep
 
 - **Prérequis** : Dolibarr 20 ou plus récent (utilisé au quotidien sur Dolibarr 24), PHP 8, module Banques | Caisses activé, clé d'API Qonto (identifiant et clé secrète).
 - **Installation** : téléchargez le zip de la [dernière version](https://github.com/apio-sys/dolibarr-qonto-api/releases/latest), puis dans *Accueil > Configuration > Modules / Applications*, onglet **Déployer/Installer un module externe**, envoyez le zip et activez **Bank API (Qonto)**.
-- **Configuration** : sur la fiche du compte bancaire, renseignez **BANK API** = `QONTO` et l'**IBAN**, puis, dans la configuration du module, l'**ID API** et la **KEY API** de ce compte. Le compte apparaît dans le menu *Banques | Caisses*. Donnez ensuite les droits du module aux utilisateurs concernés.
+- **Configuration** : sur la fiche du compte bancaire, renseignez **BANK API** = `QONTO` et l'**IBAN**, puis, dans la configuration du module, l'**ID API** et la **KEY API** de ce compte. Le compte apparaît dans le menu *Banques | Caisses*. Donnez ensuite les droits du module aux utilisateurs concernés, ainsi que le droit de consulter les comptes bancaires.
 - **Sécurité** : le module ne fait que lire vos données Qonto et n'émet aucun paiement. La clé secrète est stockée chiffrée dans une table du module, et n'est jamais réaffichée. Seuls les administrateurs peuvent la changer.
 - **Support** : maintenu par Apio systems, sans garantie de délai. Les [tickets](https://github.com/apio-sys/dolibarr-qonto-api/issues) et contributions sont bienvenus, en français comme en anglais.
 

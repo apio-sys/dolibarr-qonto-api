@@ -38,9 +38,9 @@ dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies', 'multicurrency'));
 
 $retour = array('error' => 0, 'message' => '');
-$soc_id = GETPOST('soc_id', 'int');
+$soc_id = (int) GETPOST('soc_id', 'int');
 
-if (empty($soc_id)){
+if (!bankimportapiThirdpartyAllowed($soc_id)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("ProviderNotValid").'<br>';
 }

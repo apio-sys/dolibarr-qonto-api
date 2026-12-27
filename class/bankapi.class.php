@@ -58,6 +58,8 @@ class bankApi extends CommonObject
 	public $rappro;
 	// true when the period has more transactions than QONTO_MAX_PAGES pages: only the most recent ones are listed
 	public $transactionsTruncated = false;
+	// Content-Type that Qonto gives for the attachment of the last getFile(), empty if none
+	public $fileContentType = '';
 	
 /*
 	public $transaction=array(
@@ -357,6 +359,7 @@ class bankApi extends CommonObject
 		
 		$this->error = 0;
 		$this->errorMsg = '';
+		$this->fileContentType = '';
 		
 		$bankObject = new Account($this->db);
 		$result = $bankObject->fetch($bankId);
@@ -396,6 +399,7 @@ class bankApi extends CommonObject
 		try{
 			$qonto = new QontoApiClient($this->idBankApi, $this->keyBankApi);
 			$file = $qonto->getAttachment($attachment_id);
+			$this->fileContentType = isset($file->file_content_type) ? (string) $file->file_content_type : '';
 			return $file->url;
 			//return $file;
 			

@@ -51,7 +51,7 @@ $now = dol_now();
 
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 $bank_rappro = GETPOST('bank_rappro', 'int');
 
 //echo json_encode($formTab);
@@ -70,7 +70,7 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 
 
-$socid = $formTab['socid_ajax_provider'];
+$socid = (int) $formTab['socid_ajax_provider'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
 
@@ -84,7 +84,7 @@ foreach($formTab as $key=>$val){
 	if (substr($key, 0, 7) == 'amount_')
 	{
 		$cursorfacid = substr($key, 7);
-		$amounts[$cursorfacid] = price2num(trim($val));
+		$amounts[$cursorfacid] = bankimportapiTypedAmount($val);
 		
 		
 		if (!empty($amounts[$cursorfacid])) {
@@ -105,10 +105,7 @@ foreach($formTab as $key=>$val){
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 if(!empty($bank_rappro) && empty($releve)){
 	$retour['error']++;
@@ -135,24 +132,30 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
-if ($socid < 1 || empty($socid)){
+if (!bankimportapiThirdpartyAllowed($socid)){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("ProviderNotValid").'<br>';
 }
 
 
 
-if (empty($totalPayment) || strval($totalPayment) != strval($montant_ttc)){
+if (empty($totalPayment) || price2num($totalPayment, 'MT') != price2num($montant_ttc, 'MT')){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotEqualToInvoices", price($totalPayment), price($montant_ttc)).'<br>';
 }
 
+
+if (!empty($tab) && !bankimportapiInvoicesAllowed('facture_fourn', array_keys($tab), $socid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("InvoiceNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line
@@ -247,12 +250,14 @@ if (!$retour['error'])
 	$retour = bankimportapiImportEnd($retour, $transactionLevel, $id_line, $bankId);
 	// The attachments go to each paid invoice
 	if (!$retour['error'] && !empty($transactionLine['attachment_ids'])) {
+		$invoices = array();
 		foreach ($tab as $key => $val) {
 			$invoice = new FactureFournisseur($db);
-			if ($invoice->fetch($key) > 0) {
-				$retour = bankimportapiCopyAttachments($retour, $bankId, $invoice, $transactionLine);
-			}
+			// Read by the copy, which reports the ones it can't read
+			$invoice->id = (int) $key;
+			$invoices[] = $invoice;
 		}
+		$retour = bankimportapiCopyAttachments($retour, $bankId, $invoices, $transactionLine);
 	}
 }
 

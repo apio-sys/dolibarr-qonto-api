@@ -51,7 +51,7 @@ $langs->loadLangs(array("bankimportapi@bankimportapi", "other"));
 $formTab = json_decode($_POST['formTab'], true);
 $transactionLine = json_decode($_POST['transactionLine'], true);
 
-$bankId = GETPOST('bank_id', 'int');
+$bankId = (int) GETPOST('bank_id', 'int');
 $bank_rappro = GETPOST('bank_rappro', 'int');
 
 //echo json_encode($formTab);
@@ -69,7 +69,7 @@ $montant_ttc = $transactionLine['amount'];
 $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 $ref_element = $formTab['ref_element'];
-$projectid = (empty($conf->projet->enabled))?null:$formTab['projectid'];
+$projectid = (empty($conf->projet->enabled))?null:(int) $formTab['projectid'];
 $typecode = $formTab['typecode'];
 $period_end_charge = (!empty($formTab['period_end_charge']) && strlen($formTab['period_end_charge']) == 10)?convertDatePost($formTab['period_end_charge']):'';
 $releve = $formTab['releve'];
@@ -79,10 +79,7 @@ $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['m
 //-----------------------------------------------------------------
 //CHECK DATAS
 //-----------------------------------------------------------------
-if (empty($bankId)){
-	$retour['error']++;
-	$retour['message'] .= $langs->trans("EmptyBankid").'<br>';
-}
+$retour = bankimportapiCheckBankAccount($retour, $bankId);
 
 if(!empty($bank_rappro) && empty($releve)){
 	$retour['error']++;
@@ -109,11 +106,12 @@ if (!validateDate($date_op)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
-$montant_ttc = floatval($montant_ttc);
-if (empty($montant_ttc) || !is_double($montant_ttc) || $montant_ttc < 0){
+// Tested before the conversion: floatval() reads "12abc" as 12
+if (!is_numeric($montant_ttc) || $montant_ttc <= 0){
 	$retour['error']++;
 	$retour['message'] .= $langs->trans("AmountNotValid").'<br>';
 }
+$montant_ttc = floatval($montant_ttc);
 
 
 
@@ -133,6 +131,11 @@ if (!validateDate($period_end_charge)){
 	$retour['message'] .= $langs->trans("DateBadFormat").'<br>';
 }
 
+
+if (!empty($projectid) && !bankimportapiInEntity('projet', 'project', $projectid)){
+	$retour['error']++;
+	$retour['message'] .= $langs->trans("ProjectNotValid").'<br>';
+}
 
 // Before any write: a transaction already imported on this bank account is refused, so that a double click,
 // a second tab, a second user or a retry does not create a second payment and a second bank line

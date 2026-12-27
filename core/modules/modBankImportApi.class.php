@@ -52,7 +52,7 @@ class modBankImportApi extends DolibarrModules
         $this->descriptionlong = "dolimportDescLong";
         $this->editor_name = 'Florian DUFOURG';
         $this->editor_url = 'https://simple-soft.eu';
-        $this->version = '3.4.21';
+        $this->version = '3.4.23';
         $this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
         $this->picto = 'generic';
         $this->module_parts = array(
@@ -336,7 +336,8 @@ class modBankImportApi extends DolibarrModules
 					'langs'=>'',	        // Lang file to use (without .lang) by module. File must be in langs/code_CODE/ directory.
 					'position'=>1+$r,
 					'enabled'=>'$conf->bankimportapi->enabled',  // Define condition to show or hide menu entry. Use '$conf->dashboard->enabled' if entry must be visible if module is enabled.
-					'perms'=>'1',			                // Use 'perms'=>'$user->rights->dashboard->level1->level2' if you want your menu with a permission rules
+					// Same rights as the page, which refuses the others
+					'perms'=>'$user->rights->bankimportapi->mybankimports->read && $user->rights->banque->lire',
 					'target'=>'',
 					'user'=>0,				                // 0=Menu for internal users, 1=external users, 2=both
 				);
