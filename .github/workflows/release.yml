@@ -13,7 +13,10 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # The whole history, to have the previous tags for the release notes
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Check that the tag matches the module version
         run: |
@@ -28,9 +31,24 @@ jobs:
       - name: Build the module zip
         run: git archive --format=zip --prefix=bankimportapi/ -o "module_bankimportapi-$VERSION.zip" "$GITHUB_REF_NAME"
 
+      # Versions that were not tagged are included, each under its heading, so that
+      # the notes cover everything since the previous release
       - name: Extract the release notes from ChangeLog.md
         run: |
-          awk -v v="## $VERSION" '{ sub(/\r$/, "") } $0 == v { f = 1; next } /^## / { f = 0 } f' ChangeLog.md > notes.md
+          previous=$(git tag -l 'v*' --sort=-v:refname | awk -v t="$GITHUB_REF_NAME" 'f { print; exit } $0 == t { f = 1 }')
+          echo "Previous tag: ${previous:-none}"
+          awk -v v="## $VERSION" -v p="## ${previous#v}" '
+            { sub(/\r$/, "") }
+            $0 == v { f = 1; next }
+            f && $0 == p { found = 1; exit }
+            f && /^## / { n++ }
+            f { line[++c] = $0; section[c] = n + 0 }
+            END {
+              # Without the previous version in the ChangeLog, only this version
+              if (!found) n = 0
+              if (n) print v
+              for (i = 1; i <= c && section[i] <= n; i++) print line[i]
+            }' ChangeLog.md > notes.md
           cat notes.md
 
       - name: Create the release
