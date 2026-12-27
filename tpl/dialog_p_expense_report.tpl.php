@@ -69,7 +69,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 				
 				//$sql = "SELECT d.rowid, d.ref, d.fk_user_author, d.total_ht, d.total_tva, d.total_ttc, d.fk_statut as status, d.date_debut, d.date_fin, d.date_create, d.tms as date_modif, d.date_valid, d.date_approve, d.note_private, d.note_public, u.rowid as id_user, u.firstname, u.lastname, u.login, u.email, u.statut, u.photo";
 				$sql = "SELECT d.rowid, d.ref, d.total_ttc, d.date_debut, d.date_fin, u.login";
-				$sql .= " FROM llx_expensereport as d, llx_user as u";
+				$sql .= " FROM ".MAIN_DB_PREFIX."expensereport as d, ".MAIN_DB_PREFIX."user as u";
 				$sql .= " WHERE d.fk_user_author = u.rowid";
 				$sql .= " AND d.entity IN (".getEntity('expensereport').")";
 				$sql .= " AND d.fk_statut IN (5)";
@@ -77,7 +77,14 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 				
 				$resql = $db->query($sql);
 				
-				$nums = $db->num_rows($resq);
+				$nums = 0;
+				if ($resql) {
+					$nums = $db->num_rows($resql);
+				} else {
+					// Otherwise the empty list would read as "no expense report to pay"
+					dol_syslog('dialog_p_expense_report.tpl.php SQL error: '.$db->lasterror(), LOG_ERR);
+					print '<div class="error">SQL error, see Dolibarr logs</div>';
+				}
 				
 				print '<select class="flat" name="expense_report_id">';
 				print '<option value="">&nbsp;</option>';
@@ -86,7 +93,7 @@ if (empty($bankApiObject) || !is_object($bankApiObject))
 				while ($i < $nums)
 				{
 					
-					$obj = $db->fetch_object($resq);
+					$obj = $db->fetch_object($resql);
 					if (empty($obj)) break;		// Should not happen
 					
 					print '<option value="'.$obj->rowid.'">'.bankimportapiEscape($obj->ref).' - '.bankimportapiEscape($obj->login).' ('.$langs->trans("Amount").' : '.price($obj->total_ttc).')</option>';

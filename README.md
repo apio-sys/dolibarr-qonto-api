@@ -68,7 +68,7 @@ Then enable **Bank API (Qonto)** in *Home > Setup > Modules/Applications*.
 
 1. **Link your Qonto account.** In *Banks | Cash > Bank accounts*, edit the Dolibarr account that matches your Qonto account and fill in:
    - **BANK API**: `QONTO`
-   - **IBAN**: the IBAN of the Qonto account. It is needed when your Qonto organisation has more than one account, so the module picks the right one.
+   - **IBAN**: the IBAN of the Qonto account. It is required, even when your Qonto organisation has a single account: the module only lists the transactions of the Qonto account that has this IBAN, so API credentials of another organisation cannot be imported here by mistake.
 2. **Enter the API credentials.** On the module setup page, as an administrator, fill in for this account:
    - **ID API**: your Qonto API login
    - **KEY API**: your Qonto API secret key

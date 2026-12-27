@@ -71,7 +71,6 @@ $mode_reglement_id  = $transactionLine['mode_reglement_id'];
 
 
 
-$socid = $formTab['socid_ajax_client'];
 $releve = $formTab['releve'];
 $mode_reglement_id = (!empty($mode_reglement_id))?$mode_reglement_id:$formTab['mode_reglement_id'];
 

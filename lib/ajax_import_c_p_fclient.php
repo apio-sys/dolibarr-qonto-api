@@ -206,7 +206,7 @@ if (!$retour['error'])
 	$object = new Facture($db);
 	$msg = array();
 	
-	if($conf->global->BANKIMPORTAPI_GENERATE_UNIQUE_REF == 1){
+	if(getDolGlobalInt('BANKIMPORTAPI_GENERATE_UNIQUE_REF') == 1){
 		$ref_customer = $ref_element.' (#'.substr($now,6).')';
 	}else{
 		$ref_customer = $ref_element;
@@ -235,20 +235,7 @@ if (!$retour['error'])
 		$tva_tx = bankimportapiVatRate($montant_ht, $montant_tva);
 		$qty = 1;
 		$type = 1;
-		
-		
-		
-	
-		$arraylist = array('amount' => 'FixAmount', 'variable' => 'VarAmount');
-		$descline = '(DEPOSIT)';
 
-		if ($typeamount == 'amount') {
-			$descline .= ' ('.price($valuedeposit, '', $langs, 0, - 1, - 1, (!empty($object->multicurrency_code) ? $object->multicurrency_code : $conf->currency)).')';
-		} elseif ($typeamount == 'variable') {
-			$descline .= ' ('.$valuedeposit.'%)';
-		}
-
-		$descline .= ' - '.$srcobject->ref;
 		$result = $object->addline(
 				$desc,
 				0, // subprice: derived by the core from the price with VAT

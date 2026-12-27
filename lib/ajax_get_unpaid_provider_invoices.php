@@ -37,6 +37,7 @@ dol_include_once('/bankimportapi/lib/bankimportapi.lib.php');
 
 $langs->loadLangs(array("bankimportapi@bankimportapi", "other", 'bills', 'banks', 'companies', 'multicurrency'));
 
+$retour = array('error' => 0, 'message' => '');
 $soc_id = GETPOST('soc_id', 'int');
 
 if (empty($soc_id)){
@@ -44,7 +45,7 @@ if (empty($soc_id)){
 	$retour['message'] .= $langs->trans("ProviderNotValid").'<br>';
 }
 
-$htmlList .= '';
+$htmlList = '';
 
 if(empty($retour['error'])){
 
@@ -83,7 +84,7 @@ if(empty($retour['error'])){
 			$htmlList .= '<br>';
 
 			$htmlList .= '<div class="div-table-responsive-no-min">';
-			$htmlList .= '<table class="tagtable liste'.($moreforfilter ? " listwithfilterbefore" : "").'">'."\n";
+			$htmlList .= '<table class="tagtable liste">'."\n";
 
 			$htmlList .= '<tr class="liste_titre">';
 			$htmlList .= '<td>'.$langs->trans('Invoice').'</td>';
@@ -104,6 +105,8 @@ if(empty($retour['error'])){
 			$total = 0;
 			$total_ttc = 0;
 			$totalrecu = 0;
+			$totalrecucreditnote = 0;
+			$totalrecudeposits = 0;
 			while ($i < $num)
 			{
 				$objp = $db->fetch_object($resql);
@@ -133,7 +136,7 @@ if(empty($retour['error'])){
 					$multicurrency_remaintopay = price2num($invoice->multicurrency_total_ttc - $multicurrency_payment - $multicurrency_creditnotes - $multicurrency_deposits, 'MT');
 				}
 
-				$htmlList .= '<tr class="oddeven'.(($invoice->id == $facid) ? ' highlight' : '').'">';
+				$htmlList .= '<tr class="oddeven">';
 
 				// Ref
 				$htmlList .= '<td class="nowraponall">';
@@ -188,14 +191,16 @@ if(empty($retour['error'])){
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
 					{
-						$htmlList .= price($objp->multicurrency_am);
+						$htmlList .= price($sign * $multicurrency_payment);
+						if ($multicurrency_creditnotes) $htmlList .= '+'.price($multicurrency_creditnotes);
+						if ($multicurrency_deposits) $htmlList .= '+'.price($multicurrency_deposits);
 					}
 					$htmlList .= '</td>';
 
 					$htmlList .= '<td class="right">';
 					if ($objp->multicurrency_code && $objp->multicurrency_code != $conf->currency)
 					{
-						$htmlList .= price($objp->multicurrency_total_ttc - $objp->multicurrency_am);
+						$htmlList .= price($sign * $multicurrency_remaintopay);
 					}
 					$htmlList .= '</td>';
 				}

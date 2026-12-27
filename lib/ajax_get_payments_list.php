@@ -97,9 +97,10 @@ if(empty($retour['error'])){
 	echo json_encode($retour);
 	return;
 */
+	// sens, as in payment_various: 1 for a payment received, 0 for a payment made, which is shown with a minus sign
 	if($link_type == 'payment_supplier'){
 		
-		$sql = 'SELECT rowid, ref, amount';
+		$sql = 'SELECT rowid, ref, amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'paiementfourn';
 		$sql .= ' WHERE entity = '.$conf->entity;
 		$sql .= ' AND amount = '.$montant_ttc;
@@ -110,7 +111,7 @@ if(empty($retour['error'])){
 		
 		// Search VAT payments (since Dolibarr 14 a VAT declaration can be paid later, in one or more payments),
 		// but return the declaration id: that is what the 'tva' link type stores.
-		$sql = 'SELECT DISTINCT t.rowid, t.label as ref, p.amount';
+		$sql = 'SELECT DISTINCT t.rowid, t.label as ref, p.amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_vat as p';
 		$sql .= ' INNER JOIN '.MAIN_DB_PREFIX.'tva as t ON t.rowid = p.fk_tva';
 		$sql .= ' WHERE t.entity = '.$conf->entity;
@@ -119,7 +120,7 @@ if(empty($retour['error'])){
 
 	}elseif($link_type == 'chargesociales'){	
 
-		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount';
+		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'paiementcharge';
 		$sql .= ' WHERE amount = '.$montant_ttc;
 		//$sql .= ' AND datep >= "'.strtotime($dateRequest).'"';
@@ -127,7 +128,7 @@ if(empty($retour['error'])){
 
 	}elseif($link_type == 'payment_loan'){	
 
-		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount_capital+amount_insurance+amount_interest as amount';
+		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount_capital+amount_insurance+amount_interest as amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_loan';
 		$sql .= ' WHERE amount_capital+amount_insurance+amount_interest = '.$montant_ttc;
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
@@ -135,7 +136,7 @@ if(empty($retour['error'])){
 
 	}elseif($link_type == 'payment'){	
 
-		$sql = 'SELECT rowid, ref, amount';
+		$sql = 'SELECT rowid, ref, amount, 1 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'paiement';
 		$sql .= ' WHERE entity = '.$conf->entity;
 		$sql .= ' AND amount = '.$montant_ttc;
@@ -144,7 +145,7 @@ if(empty($retour['error'])){
 
 	}elseif($link_type == 'payment_expensereport'){			
 		
-		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount';
+		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_expensereport';
 		$sql .= ' WHERE amount = '.$montant_ttc;
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
@@ -152,7 +153,7 @@ if(empty($retour['error'])){
 		
 	}elseif($link_type == 'payment_donation'){			
 		
-		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount';
+		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount, 1 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_donation';
 		$sql .= ' WHERE amount = '.$montant_ttc;
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
@@ -160,7 +161,7 @@ if(empty($retour['error'])){
 		
 	}elseif($link_type == 'payment_salary'){			
 		
-		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount';
+		$sql = 'SELECT rowid, CONCAT("id: ",rowid) as ref, amount, 0 as sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_salary';
 		$sql .= ' WHERE amount = '.$montant_ttc;
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
@@ -168,9 +169,11 @@ if(empty($retour['error'])){
 		
 	}elseif($link_type == 'payment_various'){			
 		
-		$sql = 'SELECT rowid, label as ref, amount';
+		$sql = 'SELECT rowid, label as ref, amount, sens';
 		$sql .= ' FROM '.MAIN_DB_PREFIX.'payment_various';
 		$sql .= ' WHERE amount = '.$montant_ttc;
+		// The only type that holds payments of both directions
+		$sql .= ' AND sens = '.bankimportapiTransactionSens($transactionLine);
 		//$sql .= ' AND datep > "'.strtotime($dateRequest).'"';
 		$sql .= ' AND datep > "'.$dateRequestMySqlFormat.'"';
 		

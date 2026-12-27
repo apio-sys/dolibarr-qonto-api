@@ -735,3 +735,14 @@ function setSupplierPaymentMulticurrency($paiement){
 		$paiement->multicurrency_tx[$key] = $tmpinvoice->multicurrency_tx;
 	}
 }
+
+/**
+ * Direction of a Qonto transaction, written as the "sens" of the various payments
+ *
+ * @param  array $transactionLine Transaction sent by the page
+ * @return int                    1 for a credit (payment received), 0 for a debit (payment made)
+ */
+function bankimportapiTransactionSens($transactionLine)
+{
+	return (isset($transactionLine['side']) && $transactionLine['side'] === 'credit') ? 1 : 0;
+}
