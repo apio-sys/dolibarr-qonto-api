@@ -1,5 +1,8 @@
 # CHANGELOG BANK API (QONTO) FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 3.4.24
+FIX : The Qonto API is now always reached over IPv4, unless a proxy is set in Dolibarr. The firewall in front of it refuses the IPv6 addresses of some servers, and every request then failed with "Qonto API error HTTP 403 on /organization" although the API key was valid. The server must be able to reach the Internet over IPv4 (#74).
+
 ## 3.4.23
 SEC : The attachments copied by an import were the ones whose ids the browser sent. A user with the module Create/pay permission could send the id of another attachment of the Qonto organization, for example the receipt of a salary, and find the file in the documents of the element just created. The module now asks Qonto for the transaction, once per import, and only copies the attachments that Qonto lists for it. The message of the import tells when the transaction could not be read or found in Qonto. The errors of the Qonto API are in the Dolibarr log.
 SEC : Any file attached to a Qonto transaction was copied to the Dolibarr documents, whatever its type and its size: a page, a script or an SVG image could be stored there. Only PDF, PNG, JPEG and GIF files are now copied, when the extension, the type given by the server and the beginning of the file agree. The rest of the content is not checked. A file is limited to 30 MB. An import downloads 75 MB at most, failed downloads included, and writes 150 MB at most, as an attachment is copied to every invoice paid by the transaction. A file whose address has no extension gets the one of its type.

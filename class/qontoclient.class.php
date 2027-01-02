@@ -359,6 +359,11 @@ class QontoApiClient
 			'Authorization: '.$this->login.':'.$this->secretKey,
 			'Accept: application/json',
 		));
+		if (!getDolGlobalString('MAIN_PROXY_USE')) {
+			// The firewall in front of the Qonto API (Cloudflare) answers 403 to the IPv6 addresses of some hosting providers.
+			// Not with a proxy: it connects to Qonto itself, and this would only restrict how the proxy is reached
+			curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+		}
 		curl_setopt_array($ch, self::proxyOptions());
 
 		$body = curl_exec($ch);
